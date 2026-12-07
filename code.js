@@ -66,6 +66,30 @@ function doPost(e) {
       return processarWebhookSuperFreteDirect(requestData);
     }
 
+    // Ações públicas da loja (não exigem token de administrador)
+    const PUBLIC_ACTIONS = [
+      "calcular_frete",
+      "salvar_pedido",
+      "validar_cupom",
+      "get_promocoes",
+      "get_catalogo",
+      "login_admin"
+    ];
+
+    if (action === "login_admin") {
+      const response = validarAdminToken_(requestData.adminToken);
+      return ContentService.createTextOutput(JSON.stringify(response))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+
+    if (PUBLIC_ACTIONS.indexOf(action) === -1) {
+      const authCheck = validarAdminToken_(requestData.adminToken);
+      if (!authCheck.success) {
+        return ContentService.createTextOutput(JSON.stringify(authCheck))
+          .setMimeType(ContentService.MimeType.JSON);
+      }
+    }
+
     if (action === "calcular_frete") {
       const response = calcularFrete(requestData.cep_destino, requestData.quantidade, requestData);
       return ContentService.createTextOutput(JSON.stringify(response))
@@ -4123,6 +4147,34 @@ function obterPlanilhaCatalogo(ss) {
     sheet.getRange(2, 1, seedRows.length, headers.length).setValues(seedRows);
   }
   return sheet;
+}
+
+function getAdminToken_() {
+  try {
+    return PropertiesService.getScriptProperties().getProperty("ADMIN_TOKEN") || "";
+  } catch (e) {
+    return "";
+  }
+}
+
+function validarAdminToken_(tokenRecebido) {
+  const configuredToken = getAdminToken_();
+  if (!configuredToken) {
+    return {
+      success: false,
+      unauthorized: true,
+      notConfigured: true,
+      error: "ADMIN_TOKEN não configurado nas Propriedades do Script do Google Apps Script."
+    };
+  }
+  if (!tokenRecebido || String(tokenRecebido) !== String(configuredToken)) {
+    return {
+      success: false,
+      unauthorized: true,
+      error: "Acesso restrito ao administrador. Senha inválida ou ausente."
+    };
+  }
+  return { success: true };
 }
 
 function getCatalogo() {
