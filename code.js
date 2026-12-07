@@ -1,4 +1,4 @@
-// CEP de Origem do Vendedor (CEP correto: 20541-280)
+// CEP de Origem do Vendedor (CEP correto: 20541-280) 
 const ORIGIN_CEP = "20541280";
 
 // Configurações do Produto e Embalagem (Envelope ~ 13 x 18 cm)
