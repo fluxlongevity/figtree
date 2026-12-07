@@ -5756,10 +5756,63 @@ line-height: 1.15;
       }
     }
 
+    async function carregarCatalogo() {
+      if (!BACKEND_URL) return;
+      try {
+        const response = await fetch(BACKEND_URL, {
+          method: "POST",
+          body: JSON.stringify({ action: "get_catalogo" })
+        });
+        if (!response.ok) return;
+        const data = await response.json();
+        if (!data.success) return;
+
+        let changed = false;
+        if (Array.isArray(data.covers) && data.covers.length > 0) {
+          covers = data.covers;
+          const activeCover = covers.find(c => c.name === state.coverName) || covers[0];
+          state.coverName = activeCover.name;
+          state.coverSrc = activeCover.src;
+          state.coverThumb = activeCover.thumbSrc || activeCover.src;
+          renderCovers();
+          const selectedBtn = Array.from(document.querySelectorAll(".cover-option"))
+            .find(el => el.dataset.coverName === state.coverName);
+          if (selectedBtn) {
+            document.querySelectorAll(".cover-option").forEach(el => el.classList.remove("is-selected"));
+            selectedBtn.classList.add("is-selected");
+          }
+          changed = true;
+        }
+
+        if (Array.isArray(data.interiors) && data.interiors.length > 0) {
+          interiors = data.interiors;
+          const activeInterior = interiors.find(i => i.name === state.interiorName) || interiors[0];
+          state.interiorName = activeInterior.name;
+          state.interiorSrc = activeInterior.src;
+          renderInteriors();
+          const selectedIntIdx = interiors.findIndex(i => i.name === state.interiorName);
+          const intBtns = document.querySelectorAll(".interior-option");
+          if (selectedIntIdx >= 0 && intBtns[selectedIntIdx]) {
+            intBtns.forEach(el => el.classList.remove("is-selected"));
+            intBtns[selectedIntIdx].classList.add("is-selected");
+          }
+          changed = true;
+        }
+
+        if (changed) {
+          updateDynamicCounts();
+          updateSummary();
+        }
+      } catch (e) {
+        console.error("Erro ao carregar catálogo dinâmico:", e);
+      }
+    }
+
     renderCovers();
     renderInteriors();
     updateSummary();
     carregarPromocoes();
+    carregarCatalogo();
     updateDynamicCounts();
   </script>
 

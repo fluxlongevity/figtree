@@ -315,6 +315,30 @@ function doPost(e) {
         .setMimeType(ContentService.MimeType.JSON);
     }
 
+    if (action === "get_catalogo") {
+      const response = getCatalogo();
+      return ContentService.createTextOutput(JSON.stringify(response))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+
+    if (action === "salvar_item_catalogo") {
+      const response = salvarItemCatalogo(requestData.item);
+      return ContentService.createTextOutput(JSON.stringify(response))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+
+    if (action === "excluir_item_catalogo") {
+      const response = excluirItemCatalogo(requestData.id);
+      return ContentService.createTextOutput(JSON.stringify(response))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+
+    if (action === "alternar_status_catalogo") {
+      const response = alternarStatusCatalogo(requestData.id);
+      return ContentService.createTextOutput(JSON.stringify(response))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+
     if (action === "get_custos_data") {
       const response = getCustosData();
       return ContentService.createTextOutput(JSON.stringify(response))
@@ -4041,4 +4065,211 @@ function criarAbasFinanceiroEFichaTecnica() {
   SpreadsheetApp.flush();
   Logger.log("Abas Financeiro e Ficha_Tecnica criadas e formatadas com sucesso!");
 }
+
+// ============================================================
+// CRUD DO CATÁLOGO DE CADERNOS (CAPAS E MIOLOS)
+// ============================================================
+
+function abrirPlanilhaCatalogo_() {
+  const spreadsheetId = getSpreadsheetId();
+  let ss = null;
+  try {
+    ss = SpreadsheetApp.getActiveSpreadsheet();
+  } catch (e) {}
+  if (!ss) {
+    ss = SpreadsheetApp.openById(spreadsheetId);
+  }
+  return obterPlanilhaCatalogo(ss);
+}
+
+function obterPlanilhaCatalogo(ss) {
+  let sheet = ss.getSheetByName("Catalogo");
+  if (!sheet) {
+    sheet = ss.insertSheet("Catalogo");
+    const headers = ["ID", "Tipo", "Nome", "Detalhe", "Imagem_URL", "Thumb_URL", "Ordem", "Ativo"];
+    sheet.appendRow(headers);
+
+    const seedRows = [];
+    // Capas iniciais 1..12
+    for (let i = 1; i <= 12; i++) {
+      const num = String(i).padStart(2, "0");
+      seedRows.push([`capa-${num}`, "capa", `Capa ${i}`, "", `assets/capa-${num}n.webp`, `assets/capa-${num}.webp`, i, "Sim"]);
+    }
+    // Capas 13..17
+    for (let i = 13; i <= 17; i++) {
+      const num = String(i).padStart(2, "0");
+      seedRows.push([`capa-${num}`, "capa", `Capa ${i}`, "", `assets/capa-${num}n.webp`, `assets/capa-${num}n.webp`, i, "Sim"]);
+    }
+    // Capas 18..24
+    for (let i = 18; i <= 24; i++) {
+      const num = String(i).padStart(2, "0");
+      seedRows.push([`capa-${num}`, "capa", `Capa ${i}`, "", `assets/capa-${num}n.webp`, `assets/capa-${num}.webp`, i, "Sim"]);
+    }
+    seedRows.push(["capa-lisa", "capa", "Capa lisa", "", "assets/mockup-capa-lisa.webp", "assets/mockup-capa-lisa.webp", 25, "Sim"]);
+
+    // Miolos iniciais
+    const miolosSeed = [
+      ["miolo-pautado-simples", "miolo", "Pautado simples", "Linhas sem data e sem dias.", "assets/miolo-pautado-sem-data-dias.webp", "assets/miolo-pautado-sem-data-dias.webp", 1, "Sim"],
+      ["miolo-pautado-com-data", "miolo", "Pautado com data", "Com dias da semana, quadrinhos e data.", "assets/miolo-pautado-com-data-dias-01.webp", "assets/miolo-pautado-com-data-dias-01.webp", 2, "Sim"],
+      ["miolo-sem-pauta-com-data", "miolo", "Sem pauta com data", "Sem linhas, com dias da semana e data.", "assets/miolo-liso-com-data-dias.webp", "assets/miolo-liso-com-data-dias.webp", 3, "Sim"],
+      ["miolo-sem-pauta-liso", "miolo", "Sem pauta liso", "Páginas totalmente livres.", "assets/miolo-liso-sem-data-dias.webp", "assets/miolo-liso-sem-data-dias.webp", 4, "Sim"],
+      ["miolo-pontilhado-simples", "miolo", "Pontilhado simples", "Grade de pontos sem data.", "assets/miolo-pontilhado-sem-data.webp", "assets/miolo-pontilhado-sem-data.webp", 5, "Sim"],
+      ["miolo-pontilhado-com-data", "miolo", "Pontilhado com data", "Grade de pontos com dias da semana e data.", "assets/miolo-pontilhado-com-data.webp", "assets/miolo-pontilhado-com-data.webp", 6, "Sim"],
+      ["miolo-quadriculado-simples", "miolo", "Quadriculado simples", "Grade quadriculada sem data.", "assets/miolo-quadriculado-sem-data.webp", "assets/miolo-quadriculado-sem-data.webp", 7, "Sim"],
+      ["miolo-quadriculado-com-data", "miolo", "Quadriculado com data", "Grade quadriculada com dias da semana e data.", "assets/miolo-quadriculado-com-data.webp", "assets/miolo-quadriculado-com-data.webp", 8, "Sim"]
+    ];
+    miolosSeed.forEach(r => seedRows.push(r));
+
+    sheet.getRange(2, 1, seedRows.length, headers.length).setValues(seedRows);
+  }
+  return sheet;
+}
+
+function getCatalogo() {
+  const sheet = abrirPlanilhaCatalogo_();
+  const data = sheet.getDataRange().getValues();
+  const headers = data[0];
+
+  const items = [];
+  for (let i = 1; i < data.length; i++) {
+    const row = data[i];
+    const obj = {};
+    headers.forEach((h, idx) => {
+      obj[h] = row[idx];
+    });
+    if (!obj.ID && !obj.Nome) continue;
+    obj.Ordem = Number(obj.Ordem) || i;
+    items.push(obj);
+  }
+
+  items.sort((a, b) => a.Ordem - b.Ordem);
+
+  const covers = [];
+  const interiors = [];
+  items.forEach(item => {
+    const isAtivo = String(item.Ativo || "Sim").trim().toLowerCase() !== "não" && String(item.Ativo || "Sim").trim().toLowerCase() !== "nao";
+    if (!isAtivo) return;
+    const tipo = String(item.Tipo || "").trim().toLowerCase();
+    if (tipo === "capa") {
+      covers.push({
+        id: String(item.ID || ""),
+        name: String(item.Nome || ""),
+        src: String(item.Imagem_URL || ""),
+        thumbSrc: String(item.Thumb_URL || item.Imagem_URL || ""),
+        order: item.Ordem
+      });
+    } else if (tipo === "miolo") {
+      interiors.push({
+        id: String(item.ID || ""),
+        name: String(item.Nome || ""),
+        detail: String(item.Detalhe || ""),
+        src: String(item.Imagem_URL || ""),
+        order: item.Ordem
+      });
+    }
+  });
+
+  return { success: true, items: items, covers: covers, interiors: interiors };
+}
+
+function salvarItemCatalogo(itemData) {
+  if (!itemData || !itemData.nome || !itemData.tipo) {
+    return { success: false, error: "Tipo e Nome do item são obrigatórios." };
+  }
+
+  const sheet = abrirPlanilhaCatalogo_();
+  const data = sheet.getDataRange().getValues();
+  const headers = data[0];
+  const idIdx = headers.indexOf("ID");
+
+  const tipo = String(itemData.tipo).trim().toLowerCase() === "miolo" ? "miolo" : "capa";
+  const nome = String(itemData.nome).trim();
+  const detalhe = String(itemData.detalhe || "").trim();
+  const imagemUrl = String(itemData.imagem_url || "").trim();
+  const thumbUrl = String(itemData.thumb_url || imagemUrl).trim();
+  const ordem = parseInt(itemData.ordem, 10) || data.length;
+  const ativo = itemData.ativo === "Não" ? "Não" : "Sim";
+
+  let itemId = String(itemData.id || "").trim();
+  if (!itemId) {
+    const slug = nome.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    itemId = `${tipo}-${slug || "item"}-${Date.now().toString(36)}`;
+  }
+
+  const rowValues = headers.map(h => {
+    switch (h) {
+      case "ID": return itemId;
+      case "Tipo": return tipo;
+      case "Nome": return nome;
+      case "Detalhe": return detalhe;
+      case "Imagem_URL": return imagemUrl;
+      case "Thumb_URL": return thumbUrl;
+      case "Ordem": return ordem;
+      case "Ativo": return ativo;
+      default: return "";
+    }
+  });
+
+  let foundRowIdx = -1;
+  for (let i = 1; i < data.length; i++) {
+    if (String(data[i][idIdx]).trim().toLowerCase() === itemId.toLowerCase()) {
+      foundRowIdx = i + 1;
+      break;
+    }
+  }
+
+  if (foundRowIdx !== -1) {
+    sheet.getRange(foundRowIdx, 1, 1, rowValues.length).setValues([rowValues]);
+  } else {
+    sheet.appendRow(rowValues);
+  }
+
+  return { success: true, id: itemId };
+}
+
+function excluirItemCatalogo(itemId) {
+  if (!itemId) {
+    return { success: false, error: "ID do item inválido." };
+  }
+  const sheet = abrirPlanilhaCatalogo_();
+  const data = sheet.getDataRange().getValues();
+  const headers = data[0];
+  const idIdx = headers.indexOf("ID");
+  const query = String(itemId).trim().toLowerCase();
+
+  for (let i = 1; i < data.length; i++) {
+    if (String(data[i][idIdx]).trim().toLowerCase() === query) {
+      sheet.deleteRow(i + 1);
+      return { success: true };
+    }
+  }
+  return { success: false, error: "Item não encontrado." };
+}
+
+function alternarStatusCatalogo(itemId) {
+  if (!itemId) {
+    return { success: false, error: "ID do item inválido." };
+  }
+  const sheet = abrirPlanilhaCatalogo_();
+  const data = sheet.getDataRange().getValues();
+  const headers = data[0];
+  const idIdx = headers.indexOf("ID");
+  const ativoIdx = headers.indexOf("Ativo");
+
+  if (idIdx === -1 || ativoIdx === -1) {
+    return { success: false, error: "Colunas da planilha Catalogo não configuradas." };
+  }
+
+  const query = String(itemId).trim().toLowerCase();
+  for (let i = 1; i < data.length; i++) {
+    if (String(data[i][idIdx]).trim().toLowerCase() === query) {
+      const statusAtual = String(data[i][ativoIdx]).trim();
+      const novoStatus = statusAtual === "Não" ? "Sim" : "Não";
+      sheet.getRange(i + 1, ativoIdx + 1).setValue(novoStatus);
+      return { success: true, novoStatus: novoStatus };
+    }
+  }
+  return { success: false, error: "Item não encontrado." };
+}
+
 
