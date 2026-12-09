@@ -503,9 +503,51 @@
 
     itemImagemUrlInput.addEventListener("input", () => updatePreview(itemImagemUrlInput.value.trim()));
 
+    function getImageDimensions(file) {
+      return new Promise((resolve, reject) => {
+        const objectUrl = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+          URL.revokeObjectURL(objectUrl);
+          resolve({ width: img.naturalWidth, height: img.naturalHeight });
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(objectUrl);
+          reject(new Error("Não foi possível ler as dimensões da imagem."));
+        };
+        img.src = objectUrl;
+      });
+    }
+
     cloudinaryFile.addEventListener("change", async (e) => {
       const file = e.target.files[0];
       if (!file) return;
+
+      let validatedDims = null;
+      if (itemTipoInput.value === "capa") {
+        try {
+          const { width, height } = await getImageDimensions(file);
+          const targetRatio = 2 / 3;
+          const actualRatio = width / height;
+          const ratioDiff = Math.abs(actualRatio - targetRatio) / targetRatio;
+          const isRatioValid = ratioDiff <= 0.02;
+          const isSizeValid = width >= 800 && height >= 1200;
+
+          if (!isRatioValid || !isSizeValid) {
+            const motivos = [];
+            if (!isRatioValid) motivos.push("proporção diferente de 2:3 (vertical)");
+            if (!isSizeValid) motivos.push("resolução abaixo do mínimo (800 × 1200 px)");
+            cloudinaryFile.value = "";
+            uploadFeedback.innerHTML = `<span style="color:#721c24;font-weight:700;">Upload bloqueado (${width} × ${height} px): imagem fora das especificações de capa (${motivos.join(" e ")}). Use proporção 2:3 com no mínimo 800 × 1200 px (ideal: 1024 × 1536 px ou 1200 × 1800 px).</span>`;
+            return;
+          }
+          validatedDims = `${width} × ${height} px`;
+        } catch (err) {
+          cloudinaryFile.value = "";
+          uploadFeedback.innerHTML = `<span style="color:#721c24;font-weight:700;">Upload bloqueado: ${err.message}</span>`;
+          return;
+        }
+      }
 
       uploadFeedback.textContent = "Enviando imagem para o Cloudinary...";
       saveBtn.disabled = true;
@@ -530,7 +572,8 @@
         itemImagemUrlInput.value = fullUrl;
         itemThumbUrlInput.value = thumbUrl;
         updatePreview(thumbUrl);
-        uploadFeedback.innerHTML = `<span style="color:#155724;font-weight:700;">Imagem enviada com sucesso!</span>`;
+        const dimsSuffix = validatedDims ? ` (${validatedDims})` : "";
+        uploadFeedback.innerHTML = `<span style="color:#155724;font-weight:700;">Imagem enviada com sucesso!${dimsSuffix}</span>`;
       } catch (err) {
         uploadFeedback.innerHTML = `<span style="color:#721c24;font-weight:700;">Erro no upload: ${err.message}</span>`;
       } finally {
