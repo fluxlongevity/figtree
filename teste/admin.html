@@ -958,6 +958,12 @@
       return str;
     }
 
+    function formatarCep(cep) {
+      const digits = String(cep || "").replace(/\D/g, "");
+      if (digits.length === 8) return `${digits.slice(0, 5)}-${digits.slice(5)}`;
+      return String(cep || "").trim();
+    }
+
     function formatarEndereco(o) {
       if (!o) return "";
       if (o.Entrega_Endereco) {
@@ -1350,6 +1356,7 @@
             </div>
             <h3 class="customer-name">${o.Nome}</h3>
             ${o.CPF ? `<span style="font-size: 13.5px; color: var(--muted);">CPF: ${o.CPF}</span>` : ""}
+            ${o.WhatsApp ? `<span style="font-size: 13.5px; color: var(--muted);">Tel: ${o.WhatsApp}</span>` : ""}
             <div class="contact-links" style="margin-top: 6px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center;">
               ${hasWhatsapp ? `
                 <a href="${waLink}" target="_blank" class="contact-link">
@@ -1380,7 +1387,7 @@
             </div>
             ${o.Observacoes ? `<div class="order-notes"><strong>Obs:</strong> ${o.Observacoes}</div>` : ""}
             <div style="font-size: 13.5px; margin-top: 8px;">
-              <strong style="color: var(--muted);">Envio:</strong> ${formatarEndereco(o)}
+              <strong style="color: var(--muted);">Envio:</strong> ${formatarEndereco(o)}${(o.Entrega_CEP || o.CEP) ? ` - CEP ${formatarCep(o.Entrega_CEP || o.CEP)}` : ""}
             </div>
           </div>
 
