@@ -411,11 +411,11 @@
           </div>
 
           <div class="form-group">
-            <label>Enviar Imagem (Cloudinary)</label>
+            <label>Imagem 1 — Capa / Principal (Cloudinary)</label>
             <div class="upload-box">
               <input type="file" id="cloudinaryFile" accept="image/*" style="width: 100%; font-size: 13px;" />
               <div id="uploadFeedback" style="font-size: 12.5px; color: var(--muted); margin-top: 8px;">
-                Selecione uma foto para subir direto para <strong>figtree/cadernos</strong>.
+                Selecione a foto principal para subir direto para <strong>figtree/cadernos</strong>.
               </div>
               <div class="preview-thumb-box" id="imagePreviewBox" style="display: none;">
                 <img id="imagePreviewEl" src="" alt="Preview" />
@@ -425,13 +425,45 @@
           </div>
 
           <div class="form-group">
-            <label for="itemImagemUrl">URL da Imagem Principal</label>
+            <label for="itemImagemUrl">URL da Imagem 1 (Principal)</label>
             <input type="text" id="itemImagemUrl" placeholder="https://res.cloudinary.com/... ou assets/..." required />
           </div>
 
           <div class="form-group">
             <label for="itemThumbUrl">URL da Miniatura (opcional)</label>
             <input type="text" id="itemThumbUrl" placeholder="Preenchida automaticamente no upload" />
+          </div>
+
+          <div id="extraImagesGroup">
+            <div class="form-group">
+              <label>Imagem 2 — Caderno Aberto (opcional, carrossel)</label>
+              <div class="upload-box">
+                <input type="file" id="cloudinaryFile2" accept="image/*" style="width: 100%; font-size: 13px;" />
+                <div id="uploadFeedback2" style="font-size: 12.5px; color: var(--muted); margin-top: 8px;">
+                  Opcional: foto do caderno aberto (capa + contracapa, proporção 2:3).
+                </div>
+                <div class="preview-thumb-box" id="imagePreviewBox2" style="display: none;">
+                  <img id="imagePreviewEl2" src="" alt="Preview 2" />
+                  <div style="font-size: 12px; color: var(--muted); word-break: break-all;" id="imagePreviewLabel2"></div>
+                </div>
+              </div>
+              <input type="text" id="itemImagemUrl2" placeholder="URL da Imagem 2 (opcional)" style="margin-top: 8px;" />
+            </div>
+
+            <div class="form-group">
+              <label>Imagem 3 — Contracapa (opcional, carrossel)</label>
+              <div class="upload-box">
+                <input type="file" id="cloudinaryFile3" accept="image/*" style="width: 100%; font-size: 13px;" />
+                <div id="uploadFeedback3" style="font-size: 12.5px; color: var(--muted); margin-top: 8px;">
+                  Opcional: foto da contracapa (proporção 2:3).
+                </div>
+                <div class="preview-thumb-box" id="imagePreviewBox3" style="display: none;">
+                  <img id="imagePreviewEl3" src="" alt="Preview 3" />
+                  <div style="font-size: 12px; color: var(--muted); word-break: break-all;" id="imagePreviewLabel3"></div>
+                </div>
+              </div>
+              <input type="text" id="itemImagemUrl3" placeholder="URL da Imagem 3 (opcional)" style="margin-top: 8px;" />
+            </div>
           </div>
 
           <div class="form-group">
@@ -470,6 +502,9 @@
     const detalheGroup = document.getElementById("detalheGroup");
     const itemImagemUrlInput = document.getElementById("itemImagemUrl");
     const itemThumbUrlInput = document.getElementById("itemThumbUrl");
+    const extraImagesGroup = document.getElementById("extraImagesGroup");
+    const itemImagemUrl2Input = document.getElementById("itemImagemUrl2");
+    const itemImagemUrl3Input = document.getElementById("itemImagemUrl3");
     const itemAtivoInput = document.getElementById("itemAtivo");
     const saveBtn = document.getElementById("saveBtn");
     const cancelEditBtn = document.getElementById("cancelEditBtn");
@@ -478,6 +513,16 @@
     const imagePreviewBox = document.getElementById("imagePreviewBox");
     const imagePreviewEl = document.getElementById("imagePreviewEl");
     const imagePreviewLabel = document.getElementById("imagePreviewLabel");
+    const cloudinaryFile2 = document.getElementById("cloudinaryFile2");
+    const uploadFeedback2 = document.getElementById("uploadFeedback2");
+    const imagePreviewBox2 = document.getElementById("imagePreviewBox2");
+    const imagePreviewEl2 = document.getElementById("imagePreviewEl2");
+    const imagePreviewLabel2 = document.getElementById("imagePreviewLabel2");
+    const cloudinaryFile3 = document.getElementById("cloudinaryFile3");
+    const uploadFeedback3 = document.getElementById("uploadFeedback3");
+    const imagePreviewBox3 = document.getElementById("imagePreviewBox3");
+    const imagePreviewEl3 = document.getElementById("imagePreviewEl3");
+    const imagePreviewLabel3 = document.getElementById("imagePreviewLabel3");
 
     function showStatus(el, msg, isOk) {
       el.textContent = msg;
@@ -486,22 +531,30 @@
     }
 
     function updateDetalheVisibility() {
-      detalheGroup.style.display = itemTipoInput.value === "miolo" ? "block" : "none";
+      const isMiolo = itemTipoInput.value === "miolo";
+      detalheGroup.style.display = isMiolo ? "block" : "none";
+      extraImagesGroup.style.display = isMiolo ? "none" : "block";
     }
     itemTipoInput.addEventListener("change", updateDetalheVisibility);
 
-    function updatePreview(url) {
+    function updateSlotPreview(url, boxEl, imgEl, labelEl) {
       if (!url) {
-        imagePreviewBox.style.display = "none";
+        boxEl.style.display = "none";
         return;
       }
       const resolvedUrl = url.startsWith("assets/") ? `../${url}` : url;
-      imagePreviewEl.src = resolvedUrl;
-      imagePreviewLabel.textContent = url;
-      imagePreviewBox.style.display = "flex";
+      imgEl.src = resolvedUrl;
+      labelEl.textContent = url;
+      boxEl.style.display = "flex";
+    }
+
+    function updatePreview(url) {
+      updateSlotPreview(url, imagePreviewBox, imagePreviewEl, imagePreviewLabel);
     }
 
     itemImagemUrlInput.addEventListener("input", () => updatePreview(itemImagemUrlInput.value.trim()));
+    itemImagemUrl2Input.addEventListener("input", () => updateSlotPreview(itemImagemUrl2Input.value.trim(), imagePreviewBox2, imagePreviewEl2, imagePreviewLabel2));
+    itemImagemUrl3Input.addEventListener("input", () => updateSlotPreview(itemImagemUrl3Input.value.trim(), imagePreviewBox3, imagePreviewEl3, imagePreviewLabel3));
 
     function getImageDimensions(file) {
       return new Promise((resolve, reject) => {
@@ -519,66 +572,98 @@
       });
     }
 
-    cloudinaryFile.addEventListener("change", async (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
+    function setupCloudinaryUpload({ fileInput, feedbackEl, urlInput, thumbInput, boxEl, imgEl, labelEl }) {
+      fileInput.addEventListener("change", async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
 
-      let validatedDims = null;
-      if (itemTipoInput.value === "capa") {
-        try {
-          const { width, height } = await getImageDimensions(file);
-          const targetRatio = 2 / 3;
-          const actualRatio = width / height;
-          const ratioDiff = Math.abs(actualRatio - targetRatio) / targetRatio;
-          const isRatioValid = ratioDiff <= 0.02;
-          const isSizeValid = width >= 800 && height >= 1200;
+        let validatedDims = null;
+        if (itemTipoInput.value === "capa") {
+          try {
+            const { width, height } = await getImageDimensions(file);
+            const targetRatio = 2 / 3;
+            const actualRatio = width / height;
+            const ratioDiff = Math.abs(actualRatio - targetRatio) / targetRatio;
+            const isRatioValid = ratioDiff <= 0.02;
+            const isSizeValid = width >= 800 && height >= 1200;
 
-          if (!isRatioValid || !isSizeValid) {
-            const motivos = [];
-            if (!isRatioValid) motivos.push("proporção diferente de 2:3 (vertical)");
-            if (!isSizeValid) motivos.push("resolução abaixo do mínimo (800 × 1200 px)");
-            cloudinaryFile.value = "";
-            uploadFeedback.innerHTML = `<span style="color:#721c24;font-weight:700;">Upload bloqueado (${width} × ${height} px): imagem fora das especificações de capa (${motivos.join(" e ")}). Use proporção 2:3 com no mínimo 800 × 1200 px (ideal: 1024 × 1536 px ou 1200 × 1800 px).</span>`;
+            if (!isRatioValid || !isSizeValid) {
+              const motivos = [];
+              if (!isRatioValid) motivos.push("proporção diferente de 2:3 (vertical)");
+              if (!isSizeValid) motivos.push("resolução abaixo do mínimo (800 × 1200 px)");
+              fileInput.value = "";
+              feedbackEl.innerHTML = `<span style="color:#721c24;font-weight:700;">Upload bloqueado (${width} × ${height} px): imagem fora das especificações de capa (${motivos.join(" e ")}). Use proporção 2:3 com no mínimo 800 × 1200 px (ideal: 1024 × 1536 px ou 1200 × 1800 px).</span>`;
+              return;
+            }
+            validatedDims = `${width} × ${height} px`;
+          } catch (err) {
+            fileInput.value = "";
+            feedbackEl.innerHTML = `<span style="color:#721c24;font-weight:700;">Upload bloqueado: ${err.message}</span>`;
             return;
           }
-          validatedDims = `${width} × ${height} px`;
+        }
+
+        feedbackEl.textContent = "Enviando imagem para o Cloudinary...";
+        saveBtn.disabled = true;
+
+        try {
+          const formData = new FormData();
+          formData.append("file", file);
+          formData.append("upload_preset", CLOUDINARY_UPLOAD_PRESET);
+
+          const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/image/upload`, {
+            method: "POST",
+            body: formData
+          });
+          const data = await res.json();
+          if (!res.ok || !data.secure_url) {
+            throw new Error((data.error && data.error.message) || "Falha no upload.");
+          }
+
+          const fullUrl = data.secure_url.replace("/image/upload/", "/image/upload/f_auto,q_auto,w_1200/");
+          const thumbUrl = data.secure_url.replace("/image/upload/", "/image/upload/f_auto,q_auto,w_400/");
+
+          urlInput.value = fullUrl;
+          if (thumbInput) thumbInput.value = thumbUrl;
+          updateSlotPreview(thumbUrl, boxEl, imgEl, labelEl);
+          const dimsSuffix = validatedDims ? ` (${validatedDims})` : "";
+          feedbackEl.innerHTML = `<span style="color:#155724;font-weight:700;">Imagem enviada com sucesso!${dimsSuffix}</span>`;
         } catch (err) {
-          cloudinaryFile.value = "";
-          uploadFeedback.innerHTML = `<span style="color:#721c24;font-weight:700;">Upload bloqueado: ${err.message}</span>`;
-          return;
+          feedbackEl.innerHTML = `<span style="color:#721c24;font-weight:700;">Erro no upload: ${err.message}</span>`;
+        } finally {
+          saveBtn.disabled = false;
         }
-      }
+      });
+    }
 
-      uploadFeedback.textContent = "Enviando imagem para o Cloudinary...";
-      saveBtn.disabled = true;
+    setupCloudinaryUpload({
+      fileInput: cloudinaryFile,
+      feedbackEl: uploadFeedback,
+      urlInput: itemImagemUrlInput,
+      thumbInput: itemThumbUrlInput,
+      boxEl: imagePreviewBox,
+      imgEl: imagePreviewEl,
+      labelEl: imagePreviewLabel
+    });
 
-      try {
-        const formData = new FormData();
-        formData.append("file", file);
-        formData.append("upload_preset", CLOUDINARY_UPLOAD_PRESET);
+    setupCloudinaryUpload({
+      fileInput: cloudinaryFile2,
+      feedbackEl: uploadFeedback2,
+      urlInput: itemImagemUrl2Input,
+      thumbInput: null,
+      boxEl: imagePreviewBox2,
+      imgEl: imagePreviewEl2,
+      labelEl: imagePreviewLabel2
+    });
 
-        const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/image/upload`, {
-          method: "POST",
-          body: formData
-        });
-        const data = await res.json();
-        if (!res.ok || !data.secure_url) {
-          throw new Error((data.error && data.error.message) || "Falha no upload.");
-        }
-
-        const fullUrl = data.secure_url.replace("/image/upload/", "/image/upload/f_auto,q_auto,w_1200/");
-        const thumbUrl = data.secure_url.replace("/image/upload/", "/image/upload/f_auto,q_auto,w_400/");
-
-        itemImagemUrlInput.value = fullUrl;
-        itemThumbUrlInput.value = thumbUrl;
-        updatePreview(thumbUrl);
-        const dimsSuffix = validatedDims ? ` (${validatedDims})` : "";
-        uploadFeedback.innerHTML = `<span style="color:#155724;font-weight:700;">Imagem enviada com sucesso!${dimsSuffix}</span>`;
-      } catch (err) {
-        uploadFeedback.innerHTML = `<span style="color:#721c24;font-weight:700;">Erro no upload: ${err.message}</span>`;
-      } finally {
-        saveBtn.disabled = false;
-      }
+    setupCloudinaryUpload({
+      fileInput: cloudinaryFile3,
+      feedbackEl: uploadFeedback3,
+      urlInput: itemImagemUrl3Input,
+      thumbInput: null,
+      boxEl: imagePreviewBox3,
+      imgEl: imagePreviewEl3,
+      labelEl: imagePreviewLabel3
     });
 
     document.querySelectorAll(".tab-btn").forEach(btn => {
@@ -605,8 +690,10 @@
       filtered.forEach(item => {
         const isAtivo = String(item.Ativo || "Sim").trim().toLowerCase() !== "não";
         const tipo = String(item.Tipo || "capa").toLowerCase();
-        const thumbRaw = item.Thumb_URL || item.Imagem_URL || "";
+        const imgs = String(item.Imagem_URL || "").split("|").map(s => s.trim()).filter(Boolean);
+        const thumbRaw = item.Thumb_URL || imgs[0] || "";
         const thumbSrc = thumbRaw.startsWith("assets/") ? `../${thumbRaw}` : thumbRaw;
+        const multiBadge = imgs.length > 1 ? `<span class="badge badge-miolo">${imgs.length} fotos</span>` : "";
 
         const row = document.createElement("div");
         row.className = `catalog-item${isAtivo ? "" : " is-inactive"}`;
@@ -616,10 +703,11 @@
             <div class="item-title">
               <span>${item.Nome}</span>
               <span class="badge ${tipo === "miolo" ? "badge-miolo" : "badge-capa"}">${tipo}</span>
+              ${multiBadge}
               <span class="badge ${isAtivo ? "badge-ativo" : "badge-pausado"}">${isAtivo ? "Ativo" : "Pausado"}</span>
             </div>
             <div class="item-sub">Ordem: ${item.Ordem} ${item.Detalhe ? "• " + item.Detalhe : ""}</div>
-            <div class="item-sub">${item.Imagem_URL}</div>
+            <div class="item-sub">${imgs[0] || ""}</div>
           </div>
           <div class="item-actions">
             <button type="button" class="btn-sm" data-action="edit">Editar</button>
@@ -636,17 +724,22 @@
     }
 
     function startEdit(item) {
+      const imgs = String(item.Imagem_URL || "").split("|").map(s => s.trim()).filter(Boolean);
       formTitle.textContent = `Editando: ${item.Nome}`;
       itemIdInput.value = item.ID || "";
       itemTipoInput.value = String(item.Tipo || "capa").toLowerCase();
       itemOrdemInput.value = item.Ordem || 1;
       itemNomeInput.value = item.Nome || "";
       itemDetalheInput.value = item.Detalhe || "";
-      itemImagemUrlInput.value = item.Imagem_URL || "";
+      itemImagemUrlInput.value = imgs[0] || "";
+      itemImagemUrl2Input.value = imgs[1] || "";
+      itemImagemUrl3Input.value = imgs[2] || "";
       itemThumbUrlInput.value = item.Thumb_URL || "";
       itemAtivoInput.value = String(item.Ativo || "Sim").trim() === "Não" ? "Não" : "Sim";
       updateDetalheVisibility();
-      updatePreview(item.Thumb_URL || item.Imagem_URL || "");
+      updatePreview(item.Thumb_URL || imgs[0] || "");
+      updateSlotPreview(imgs[1] || "", imagePreviewBox2, imagePreviewEl2, imagePreviewLabel2);
+      updateSlotPreview(imgs[2] || "", imagePreviewBox3, imagePreviewEl3, imagePreviewLabel3);
       cancelEditBtn.style.display = "block";
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
@@ -658,7 +751,11 @@
       itemOrdemInput.value = catalogItems.length + 1;
       updateDetalheVisibility();
       updatePreview("");
-      uploadFeedback.innerHTML = `Selecione uma foto para subir direto para <strong>figtree/cadernos</strong>.`;
+      updateSlotPreview("", imagePreviewBox2, imagePreviewEl2, imagePreviewLabel2);
+      updateSlotPreview("", imagePreviewBox3, imagePreviewEl3, imagePreviewLabel3);
+      uploadFeedback.innerHTML = `Selecione a foto principal para subir direto para <strong>figtree/cadernos</strong>.`;
+      uploadFeedback2.innerHTML = `Opcional: foto do caderno aberto (capa + contracapa, proporção 2:3).`;
+      uploadFeedback3.innerHTML = `Opcional: foto da contracapa (proporção 2:3).`;
       cancelEditBtn.style.display = "none";
     }
 
@@ -685,6 +782,10 @@
       saveBtn.disabled = true;
       saveBtn.textContent = "Salvando...";
       try {
+        const url1 = itemImagemUrlInput.value.trim();
+        const url2 = itemTipoInput.value === "capa" ? itemImagemUrl2Input.value.trim() : "";
+        const url3 = itemTipoInput.value === "capa" ? itemImagemUrl3Input.value.trim() : "";
+        const combinedImageUrl = [url1, url2, url3].filter(Boolean).join("|");
         const payload = {
           action: "salvar_item_catalogo",
           item: {
@@ -692,8 +793,8 @@
             tipo: itemTipoInput.value,
             nome: itemNomeInput.value.trim(),
             detalhe: itemDetalheInput.value.trim(),
-            imagem_url: itemImagemUrlInput.value.trim(),
-            thumb_url: itemThumbUrlInput.value.trim() || itemImagemUrlInput.value.trim(),
+            imagem_url: combinedImageUrl,
+            thumb_url: itemThumbUrlInput.value.trim() || url1,
             ordem: Number(itemOrdemInput.value) || 1,
             ativo: itemAtivoInput.value
           }

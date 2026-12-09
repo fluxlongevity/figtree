@@ -1719,6 +1719,90 @@ line-height: 1.15;
       transition: transform 0.4s cubic-bezier(0.165, 0.84, 0.44, 1);
     }
 
+    .cover-carousel-btn {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 1px solid rgba(43, 26, 17, 0.14);
+      background: rgba(255, 255, 255, 0.88);
+      color: var(--ink);
+      display: inline-grid;
+      place-items: center;
+      cursor: pointer;
+      z-index: 4;
+      padding: 0;
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1;
+      transition: background 0.16s ease, transform 0.16s ease;
+    }
+
+    .cover-carousel-btn:hover {
+      background: #ffffff;
+      transform: translateY(-50%) scale(1.08);
+    }
+
+    .cover-carousel-btn.prev { left: 5px; }
+    .cover-carousel-btn.next { right: 5px; }
+
+    .cover-carousel-dots {
+      position: absolute;
+      left: 50%;
+      bottom: 6px;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 5px;
+      padding: 3px 7px;
+      border-radius: 999px;
+      background: rgba(43, 26, 17, 0.42);
+      z-index: 4;
+    }
+
+    .cover-carousel-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      border: 0;
+      padding: 0;
+      background: rgba(255, 255, 255, 0.55);
+      cursor: pointer;
+      transition: transform 0.16s ease, background 0.16s ease;
+    }
+
+    .cover-carousel-dot.is-active {
+      background: #ffffff;
+      transform: scale(1.25);
+    }
+
+    .preview-subgallery {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 12px;
+      flex-wrap: wrap;
+    }
+
+    .preview-subgallery-btn {
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.92);
+      color: var(--ink);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .preview-subgallery-btn.is-active {
+      background: var(--ink);
+      color: #ffffff;
+      border-color: var(--ink);
+    }
+
     .cover-option:hover .cover-thumb img {
       transform: scale(1.04);
     }
@@ -4152,6 +4236,11 @@ line-height: 1.15;
       updateDisabledState();
     }
 
+    function getCoverImages(cover) {
+      if (!cover) return [];
+      return String(cover.src || "").split("|").map(s => s.trim()).filter(Boolean);
+    }
+
     let zoomItems = [];
     function openZoomCarousel(type, startIndex) {
       zoomItems = type === "covers" ? covers : interiors;
@@ -4167,15 +4256,22 @@ line-height: 1.15;
         <div class="preview-carousel" id="previewCarousel">
       `;
       
+      const subLabels = ["Capa", "Aberto", "Contracapa"];
       zoomItems.forEach((item, index) => {
         html += `
           <div class="preview-slide" data-index="${index}">
         `;
         if (type === "covers") {
+          const imgs = getCoverImages(item);
+          const primarySrc = imgs[0] || item.src;
+          const subButtons = imgs.length > 1
+            ? `<div class="preview-subgallery">${imgs.map((url, idx) => `<button type="button" class="preview-subgallery-btn${idx === 0 ? " is-active" : ""}" data-src="${url}">${subLabels[idx] || ("Foto " + (idx + 1))}</button>`).join("")}</div>`
+            : "";
           html += `
             <div class="preview-cover-large">
-              <img class="preview-cover-base" src="${item.src}" alt="${item.name}">
+              <img class="preview-cover-base" src="${primarySrc}" alt="${item.name}">
             </div>
+            ${subButtons}
           `;
         } else {
           html += `
@@ -4195,6 +4291,17 @@ line-height: 1.15;
       `;
       
       previewBody.innerHTML = html;
+
+      previewBody.querySelectorAll(".preview-subgallery-btn").forEach(btn => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const slide = btn.closest(".preview-slide");
+          const img = slide ? slide.querySelector(".preview-cover-base") : null;
+          if (img) img.src = btn.dataset.src;
+          slide.querySelectorAll(".preview-subgallery-btn").forEach(b => b.classList.remove("is-active"));
+          btn.classList.add("is-active");
+        });
+      });
       
       const carousel = document.getElementById("previewCarousel");
       const prevBtn = document.getElementById("carouselPrev");
@@ -4278,28 +4385,78 @@ line-height: 1.15;
       previewBody.innerHTML = "";
     }
 
+    let coverCarouselTimers = [];
     function renderCovers() {
+      coverCarouselTimers.forEach(t => clearInterval(t));
+      coverCarouselTimers = [];
       coverGrid.innerHTML = "";
       covers.forEach((cover, index) => {
+        const images = getCoverImages(cover);
+        const primarySrc = images[0] || cover.src;
+        const hasCarousel = images.length > 1;
+
         const button = document.createElement("div");
         button.setAttribute("role", "button");
         button.tabIndex = 0;
         button.className = `cover-option${index === 0 ? " is-selected" : ""}`;
         button.dataset.coverName = cover.name;
+        const carouselControls = hasCarousel ? `
+          <button class="cover-carousel-btn prev" type="button" aria-label="Foto anterior">&#8249;</button>
+          <button class="cover-carousel-btn next" type="button" aria-label="Próxima foto">&#8250;</button>
+          <span class="cover-carousel-dots">
+            ${images.map((_, idx) => `<button type="button" class="cover-carousel-dot${idx === 0 ? " is-active" : ""}" data-slide="${idx}" aria-label="Foto ${idx + 1}"></button>`).join("")}
+          </span>
+        ` : "";
         button.innerHTML = `
           <span class="cover-thumb">
-            <img class="cover-thumb-base" src="${cover.src}" alt="${cover.name}" loading="lazy" decoding="async">
+            <img class="cover-thumb-base" src="${primarySrc}" alt="${cover.name}" loading="lazy" decoding="async">
             <button class="zoom-button" type="button" aria-label="Ver detalhes de ${cover.name}">${zoomIcon}</button>
+            ${carouselControls}
           </span>
           <span class="cover-name">${cover.name}</span>
         `;
+
+        if (hasCarousel) {
+          let currentSlide = 0;
+          let isHovered = false;
+          const imgEl = button.querySelector(".cover-thumb-base");
+          const dots = Array.from(button.querySelectorAll(".cover-carousel-dot"));
+
+          const showSlide = (nextIdx) => {
+            currentSlide = (nextIdx + images.length) % images.length;
+            imgEl.src = images[currentSlide];
+            dots.forEach((d, idx) => d.classList.toggle("is-active", idx === currentSlide));
+          };
+
+          button.querySelector(".cover-carousel-btn.prev").addEventListener("click", (e) => {
+            e.stopPropagation();
+            showSlide(currentSlide - 1);
+          });
+          button.querySelector(".cover-carousel-btn.next").addEventListener("click", (e) => {
+            e.stopPropagation();
+            showSlide(currentSlide + 1);
+          });
+          dots.forEach((dot, idx) => {
+            dot.addEventListener("click", (e) => {
+              e.stopPropagation();
+              showSlide(idx);
+            });
+          });
+          button.addEventListener("mouseenter", () => { isHovered = true; });
+          button.addEventListener("mouseleave", () => { isHovered = false; });
+
+          const timer = setInterval(() => {
+            if (!isHovered) showSlide(currentSlide + 1);
+          }, 3500);
+          coverCarouselTimers.push(timer);
+        }
 
         const selectCover = (shouldScroll = false) => {
           document.querySelectorAll(".cover-option").forEach(item => item.classList.remove("is-selected"));
           button.classList.add("is-selected");
           state.coverName = cover.name;
-          state.coverSrc = cover.src;
-          state.coverThumb = cover.thumbSrc;
+          state.coverSrc = primarySrc;
+          state.coverThumb = cover.thumbSrc || primarySrc;
           updateSummary();
 
           if (typeof gtag === "function") {
@@ -4324,7 +4481,7 @@ line-height: 1.15;
 
         button.addEventListener("click", event => {
           if (isOrderSaved) return;
-          if (event.target.closest(".zoom-button")) return;
+          if (event.target.closest(".zoom-button, .cover-carousel-btn, .cover-carousel-dot")) return;
           selectCover(true);
         });
 
@@ -5773,8 +5930,9 @@ line-height: 1.15;
           covers = data.covers;
           const activeCover = covers.find(c => c.name === state.coverName) || covers[0];
           state.coverName = activeCover.name;
-          state.coverSrc = activeCover.src;
-          state.coverThumb = activeCover.thumbSrc || activeCover.src;
+          const activePrimarySrc = getCoverImages(activeCover)[0] || activeCover.src;
+          state.coverSrc = activePrimarySrc;
+          state.coverThumb = activeCover.thumbSrc || activePrimarySrc;
           renderCovers();
           const selectedBtn = Array.from(document.querySelectorAll(".cover-option"))
             .find(el => el.dataset.coverName === state.coverName);
