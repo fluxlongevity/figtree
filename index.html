@@ -4287,7 +4287,7 @@ line-height: 1.15;
         button.dataset.coverName = cover.name;
         button.innerHTML = `
           <span class="cover-thumb">
-            <img class="cover-thumb-base" src="${cover.src}" alt="${cover.name}">
+            <img class="cover-thumb-base" src="${cover.src}" alt="${cover.name}" loading="lazy" decoding="async">
             <button class="zoom-button" type="button" aria-label="Ver detalhes de ${cover.name}">${zoomIcon}</button>
           </span>
           <span class="cover-name">${cover.name}</span>
@@ -4353,7 +4353,7 @@ line-height: 1.15;
         button.className = `interior-option${index === 0 ? " is-selected" : ""}`;
         button.innerHTML = `
           <span class="interior-preview">
-            <img src="${interior.src}" alt="${interior.name}">
+            <img src="${interior.src}" alt="${interior.name}" loading="lazy" decoding="async">
             <button class="zoom-button" type="button" aria-label="Ver detalhes de ${interior.name}">${zoomIcon}</button>
           </span>
           <strong>${interior.name}</strong>
