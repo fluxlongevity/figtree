@@ -1719,6 +1719,41 @@ line-height: 1.15;
       transition: transform 0.4s cubic-bezier(0.165, 0.84, 0.44, 1);
     }
 
+    @keyframes coverSkeletonShimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    .cover-skeleton {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 6px;
+      border-radius: 12px;
+      border: 1px solid rgba(82, 48, 30, 0.08);
+      background: rgba(255, 253, 247, 0.6);
+      pointer-events: none;
+    }
+
+    .cover-skeleton-thumb {
+      width: 100%;
+      aspect-ratio: 1024 / 1536;
+      border-radius: 8px;
+      background: linear-gradient(90deg, #ede0ce 25%, #f7efe3 50%, #ede0ce 75%);
+      background-size: 200% 100%;
+      animation: coverSkeletonShimmer 1.35s ease-in-out infinite;
+    }
+
+    .cover-skeleton-label {
+      height: 13px;
+      width: 65%;
+      margin: 2px auto 4px;
+      border-radius: 6px;
+      background: linear-gradient(90deg, #ede0ce 25%, #f7efe3 50%, #ede0ce 75%);
+      background-size: 200% 100%;
+      animation: coverSkeletonShimmer 1.35s ease-in-out infinite;
+    }
+
     .cover-carousel-btn {
       position: absolute;
       top: 50%;
@@ -5915,19 +5950,27 @@ line-height: 1.15;
       }
     }
 
-    async function carregarCatalogo() {
-      if (!BACKEND_URL) return;
-      try {
-        const response = await fetch(BACKEND_URL, {
-          method: "POST",
-          body: JSON.stringify({ action: "get_catalogo" })
-        });
-        if (!response.ok) return;
-        const data = await response.json();
-        if (!data.success) return;
+    const CATALOG_CACHE_KEY = "figtree_catalogo_cache_v1";
+    let hasRenderedRealCovers = false;
+    let lastCoversSignature = "";
 
-        let changed = false;
-        if (Array.isArray(data.covers) && data.covers.length > 0) {
+    function renderCoversSkeleton(count = 12) {
+      coverCarouselTimers.forEach(t => clearInterval(t));
+      coverCarouselTimers = [];
+      coverGrid.innerHTML = Array.from({ length: count }).map(() => `
+        <div class="cover-skeleton" aria-hidden="true">
+          <div class="cover-skeleton-thumb"></div>
+          <div class="cover-skeleton-label"></div>
+        </div>
+      `).join("");
+    }
+
+    function applyCatalogData(data, { forceRender = false } = {}) {
+      let changed = false;
+      if (Array.isArray(data.covers) && data.covers.length > 0) {
+        const nextSig = JSON.stringify(data.covers);
+        if (forceRender || !hasRenderedRealCovers || nextSig !== lastCoversSignature) {
+          lastCoversSignature = nextSig;
           covers = data.covers;
           const activeCover = covers.find(c => c.name === state.coverName) || covers[0];
           state.coverName = activeCover.name;
@@ -5935,6 +5978,7 @@ line-height: 1.15;
           state.coverSrc = activePrimarySrc;
           state.coverThumb = activeCover.thumbSrc || activePrimarySrc;
           renderCovers();
+          hasRenderedRealCovers = true;
           const selectedBtn = Array.from(document.querySelectorAll(".cover-option"))
             .find(el => el.dataset.coverName === state.coverName);
           if (selectedBtn) {
@@ -5943,37 +5987,96 @@ line-height: 1.15;
           }
           changed = true;
         }
+      }
 
-        if (Array.isArray(data.interiors) && data.interiors.length > 0) {
-          interiors = data.interiors;
-          const activeInterior = interiors.find(i => i.name === state.interiorName) || interiors[0];
-          state.interiorName = activeInterior.name;
-          state.interiorSrc = activeInterior.src;
-          renderInteriors();
-          const selectedIntIdx = interiors.findIndex(i => i.name === state.interiorName);
-          const intBtns = document.querySelectorAll(".interior-option");
-          if (selectedIntIdx >= 0 && intBtns[selectedIntIdx]) {
-            intBtns.forEach(el => el.classList.remove("is-selected"));
-            intBtns[selectedIntIdx].classList.add("is-selected");
-          }
-          changed = true;
+      if (Array.isArray(data.interiors) && data.interiors.length > 0) {
+        interiors = data.interiors;
+        const activeInterior = interiors.find(i => i.name === state.interiorName) || interiors[0];
+        state.interiorName = activeInterior.name;
+        state.interiorSrc = activeInterior.src;
+        renderInteriors();
+        const selectedIntIdx = interiors.findIndex(i => i.name === state.interiorName);
+        const intBtns = document.querySelectorAll(".interior-option");
+        if (selectedIntIdx >= 0 && intBtns[selectedIntIdx]) {
+          intBtns.forEach(el => el.classList.remove("is-selected"));
+          intBtns[selectedIntIdx].classList.add("is-selected");
         }
+        changed = true;
+      }
 
-        if (changed) {
-          updateDynamicCounts();
-          updateSummary();
-        }
-      } catch (e) {
-        console.error("Erro ao carregar catálogo dinâmico:", e);
+      if (changed) {
+        updateDynamicCounts();
+        updateSummary();
       }
     }
 
-    renderCovers();
-    renderInteriors();
-    updateSummary();
+    function carregarCatalogoDoCache() {
+      try {
+        const raw = localStorage.getItem(CATALOG_CACHE_KEY);
+        if (!raw) return false;
+        const cached = JSON.parse(raw);
+        if (cached && Array.isArray(cached.covers) && cached.covers.length > 0) {
+          applyCatalogData(cached, { forceRender: true });
+          return true;
+        }
+      } catch (e) {
+        console.warn("Cache de catálogo inválido:", e);
+      }
+      return false;
+    }
+
+    async function carregarCatalogo() {
+      if (!BACKEND_URL) {
+        if (!hasRenderedRealCovers) {
+          renderCovers();
+          hasRenderedRealCovers = true;
+        }
+        return;
+      }
+      try {
+        const response = await fetch(BACKEND_URL, {
+          method: "POST",
+          body: JSON.stringify({ action: "get_catalogo" })
+        });
+        if (!response.ok) throw new Error("HTTP " + response.status);
+        const data = await response.json();
+        if (!data.success) throw new Error(data.error || "Falha no catálogo");
+
+        try {
+          localStorage.setItem(CATALOG_CACHE_KEY, JSON.stringify({
+            covers: data.covers || [],
+            interiors: data.interiors || [],
+            savedAt: Date.now()
+          }));
+        } catch (_) {}
+
+        applyCatalogData(data);
+      } catch (e) {
+        console.error("Erro ao carregar catálogo dinâmico:", e);
+      } finally {
+        if (!hasRenderedRealCovers) {
+          renderCovers();
+          hasRenderedRealCovers = true;
+          updateDynamicCounts();
+          updateSummary();
+        }
+      }
+    }
+
+    const loadedFromCache = carregarCatalogoDoCache();
+    if (!loadedFromCache) {
+      if (BACKEND_URL) {
+        renderCoversSkeleton(12);
+      } else {
+        renderCovers();
+        hasRenderedRealCovers = true;
+      }
+      renderInteriors();
+      updateSummary();
+      updateDynamicCounts();
+    }
     carregarPromocoes();
     carregarCatalogo();
-    updateDynamicCounts();
   </script>
 
 </body>
