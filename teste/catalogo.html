@@ -573,7 +573,7 @@
     }
 
     function convertFileToWebp(file, quality = 0.90) {
-      if (file.type === "image/webp") return Promise.resolve(file);
+      if (file.type === "image/webp") return Promise.resolve({ file, converted: true });
       return new Promise((resolve) => {
         const objectUrl = URL.createObjectURL(file);
         const img = new Image();
@@ -586,21 +586,21 @@
             ctx.drawImage(img, 0, 0);
             canvas.toBlob((blob) => {
               URL.revokeObjectURL(objectUrl);
-              if (!blob) {
-                resolve(file);
+              if (!blob || blob.type !== "image/webp") {
+                resolve({ file, converted: false });
                 return;
               }
               const baseName = file.name.replace(/\.[^.]+$/, "");
-              resolve(new File([blob], `${baseName}.webp`, { type: "image/webp" }));
+              resolve({ file: new File([blob], `${baseName}.webp`, { type: "image/webp" }), converted: true });
             }, "image/webp", quality);
           } catch {
             URL.revokeObjectURL(objectUrl);
-            resolve(file);
+            resolve({ file, converted: false });
           }
         };
         img.onerror = () => {
           URL.revokeObjectURL(objectUrl);
-          resolve(file);
+          resolve({ file, converted: false });
         };
         img.src = objectUrl;
       });
@@ -641,9 +641,9 @@
         saveBtn.disabled = true;
 
         try {
-          const uploadFile = await convertFileToWebp(file, 0.90);
+          const { file: uploadFile, converted } = await convertFileToWebp(file, 0.90);
           const formData = new FormData();
-          formData.append("file", uploadFile);
+          formData.append("file", uploadFile, uploadFile.name);
           formData.append("upload_preset", CLOUDINARY_UPLOAD_PRESET);
 
           const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/image/upload`, {
@@ -661,8 +661,10 @@
           urlInput.value = fullUrl;
           if (thumbInput) thumbInput.value = thumbUrl;
           updateSlotPreview(thumbUrl, boxEl, imgEl, labelEl);
-          const dimsSuffix = validatedDims ? ` (${validatedDims})` : "";
-          feedbackEl.innerHTML = `<span style="color:#155724;font-weight:700;">Imagem enviada com sucesso!${dimsSuffix}</span>`;
+          const savedFormat = String(data.format || "").toUpperCase();
+          const infoParts = [validatedDims, savedFormat || (converted ? "WEBP" : "ORIGINAL")].filter(Boolean);
+          const infoSuffix = infoParts.length ? ` (${infoParts.join(" • ")})` : "";
+          feedbackEl.innerHTML = `<span style="color:#155724;font-weight:700;">Imagem enviada com sucesso!${infoSuffix}</span>`;
         } catch (err) {
           feedbackEl.innerHTML = `<span style="color:#721c24;font-weight:700;">Erro no upload: ${err.message}</span>`;
         } finally {
