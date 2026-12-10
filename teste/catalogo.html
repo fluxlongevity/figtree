@@ -641,7 +641,7 @@
         saveBtn.disabled = true;
 
         try {
-          const { file: uploadFile, converted } = await convertFileToWebp(file, 0.90);
+          const { file: uploadFile, converted } = await convertFileToWebp(file, 0.85);
           const formData = new FormData();
           formData.append("file", uploadFile, uploadFile.name);
           formData.append("upload_preset", CLOUDINARY_UPLOAD_PRESET);
@@ -662,7 +662,8 @@
           if (thumbInput) thumbInput.value = thumbUrl;
           updateSlotPreview(thumbUrl, boxEl, imgEl, labelEl);
           const savedFormat = String(data.format || "").toUpperCase();
-          const infoParts = [validatedDims, savedFormat || (converted ? "WEBP" : "ORIGINAL")].filter(Boolean);
+          const savedKb = data.bytes ? `${Math.round(data.bytes / 1024)} KB` : "";
+          const infoParts = [validatedDims, savedFormat || (converted ? "WEBP" : "ORIGINAL"), savedKb].filter(Boolean);
           const infoSuffix = infoParts.length ? ` (${infoParts.join(" • ")})` : "";
           feedbackEl.innerHTML = `<span style="color:#155724;font-weight:700;">Imagem enviada com sucesso!${infoSuffix}</span>`;
         } catch (err) {
