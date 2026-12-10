@@ -572,6 +572,40 @@
       });
     }
 
+    function convertFileToWebp(file, quality = 0.90) {
+      if (file.type === "image/webp") return Promise.resolve(file);
+      return new Promise((resolve) => {
+        const objectUrl = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+          try {
+            const canvas = document.createElement("canvas");
+            canvas.width = img.naturalWidth;
+            canvas.height = img.naturalHeight;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0);
+            canvas.toBlob((blob) => {
+              URL.revokeObjectURL(objectUrl);
+              if (!blob) {
+                resolve(file);
+                return;
+              }
+              const baseName = file.name.replace(/\.[^.]+$/, "");
+              resolve(new File([blob], `${baseName}.webp`, { type: "image/webp" }));
+            }, "image/webp", quality);
+          } catch {
+            URL.revokeObjectURL(objectUrl);
+            resolve(file);
+          }
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(objectUrl);
+          resolve(file);
+        };
+        img.src = objectUrl;
+      });
+    }
+
     function setupCloudinaryUpload({ fileInput, feedbackEl, urlInput, thumbInput, boxEl, imgEl, labelEl }) {
       fileInput.addEventListener("change", async (e) => {
         const file = e.target.files[0];
@@ -603,12 +637,13 @@
           }
         }
 
-        feedbackEl.textContent = "Enviando imagem para o Cloudinary...";
+        feedbackEl.textContent = "Convertendo para WebP e enviando para o Cloudinary...";
         saveBtn.disabled = true;
 
         try {
+          const uploadFile = await convertFileToWebp(file, 0.90);
           const formData = new FormData();
-          formData.append("file", file);
+          formData.append("file", uploadFile);
           formData.append("upload_preset", CLOUDINARY_UPLOAD_PRESET);
 
           const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/image/upload`, {
