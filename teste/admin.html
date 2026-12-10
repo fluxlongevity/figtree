@@ -813,10 +813,11 @@
     let currentTab = "todos";
     let activeConfirmOrder = null;
 
-    // Globais para custos
+    // Globais para custos e catálogo
     let stateInsumos = [];
     let stateFicha = [];
     let stateGrade = [];
+    let stateCatalogItems = [];
     let custoProdUnitario = 0;
 
     const currency = new Intl.NumberFormat("pt-BR", {
@@ -1071,12 +1072,19 @@
       ordersList.style.display = "none";
       
       try {
-        // Primeiro busca dados de custos
+        // Busca dados de custos e catálogo em paralelo
         try {
-          const resCustos = await fetch(BACKEND_URL, {
-            method: "POST",
-            body: JSON.stringify({ action: "get_custos_data" })
-          });
+          const [resCustos, resCatalogo] = await Promise.all([
+            fetch(BACKEND_URL, {
+              method: "POST",
+              body: JSON.stringify({ action: "get_custos_data" })
+            }),
+            fetch(BACKEND_URL, {
+              method: "POST",
+              body: JSON.stringify({ action: "get_catalogo" })
+            })
+          ]);
+
           if (resCustos.ok) {
             const dataCustos = await resCustos.json();
             if (dataCustos.success) {
@@ -1094,8 +1102,15 @@
               custoProdUnitario = totalFicha;
             }
           }
+
+          if (resCatalogo.ok) {
+            const dataCatalogo = await resCatalogo.json();
+            if (dataCatalogo.success && Array.isArray(dataCatalogo.items)) {
+              stateCatalogItems = dataCatalogo.items;
+            }
+          }
         } catch (cErr) {
-          console.error("Erro ao buscar dados de custos:", cErr);
+          console.error("Erro ao buscar dados de custos/catálogo:", cErr);
         }
 
         const response = await fetch(BACKEND_URL, {
@@ -1714,30 +1729,84 @@
       }
 
       const items = [];
-      const regex = /(\d+)x\s+([^(]+)(?:\(([^)]+)\))?/g;
+      const regex = /(\d+)x\s+([^(\r\n,]+?)(?:\s*\(([^)]+)\))?(?=\s*(?:,|$|\r|\n))/g;
       let match;
-      while ((match = regex.exec(order.Itens)) !== null) {
+      while ((match = regex.exec(String(order.Itens || ""))) !== null) {
         const qty = parseInt(match[1]);
         const cover = match[2].trim();
         const interior = match[3] ? match[3].trim() : "Não informado";
         items.push({ qty, cover, interior });
       }
 
+      const normalizeCoverKey = (value) =>
+        String(value || "")
+          .trim()
+          .toLowerCase()
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .replace(/\s+/g, " ");
+
+      const normalizeCoverNumbers = (value) =>
+        normalizeCoverKey(value).replace(/\b0+(\d+)\b/g, "$1");
+
+      const resolveCatalogImageUrl = (rawUrl) => {
+        const firstUrl = String(rawUrl || "")
+          .split("|")
+          .map(s => s.trim())
+          .filter(Boolean)[0] || "";
+        if (!firstUrl) return "";
+        if (/^(https?:\/\/|data:|\/)/i.test(firstUrl)) return firstUrl;
+        const relPath = firstUrl.startsWith("../")
+          ? firstUrl
+          : firstUrl.startsWith("assets/")
+            ? `../${firstUrl}`
+            : firstUrl;
+        try {
+          return new URL(relPath, window.location.href).href;
+        } catch (_) {
+          return relPath;
+        }
+      };
+
       const getCoverImage = (coverName) => {
-        const name = String(coverName).trim().toLowerCase();
-        const matchNum = name.match(/capa\s+(\d+)/);
+        const targetKey = normalizeCoverKey(coverName);
+        const targetNumKey = normalizeCoverNumbers(coverName);
+        const catalogCovers = stateCatalogItems.filter(
+          item => String(item.Tipo || "").trim().toLowerCase() === "capa"
+        );
+
+        // 1. Busca exata por nome no catálogo dinâmico (inclui capas ativas e inativas)
+        let matched = catalogCovers.find(item => normalizeCoverKey(item.Nome) === targetKey);
+
+        // 2. Busca tolerante a zero à esquerda (ex: "Capa 1" <-> "Capa 01", "Capa Kraft 01" <-> "Capa Kraft 1")
+        if (!matched) {
+          matched = catalogCovers.find(item => normalizeCoverNumbers(item.Nome) === targetNumKey);
+        }
+
+        // 3. Compatibilidade com "Capa lisa" <-> "Capa Kraft Lisa"
+        if (!matched && targetKey === "capa lisa") {
+          matched = catalogCovers.find(item => normalizeCoverKey(item.Nome).includes("lisa"));
+        }
+
+        // 4. Busca por ID do catálogo (ex: "capa-01")
+        if (!matched) {
+          matched = catalogCovers.find(item => normalizeCoverKey(item.ID) === targetKey);
+        }
+
+        if (matched) {
+          const resolved = resolveCatalogImageUrl(matched.Imagem_URL || matched.Thumb_URL);
+          if (resolved) return resolved;
+        }
+
+        // Fallback legado caso o catálogo não esteja disponível
+        const matchNum = targetKey.match(/capa\s+(?:kraft\s+)?(\d+)/);
         if (matchNum) {
-          const num = parseInt(matchNum[1]);
-          if (num >= 1 && num <= 12) {
-            return `../assets/capa-${String(num).padStart(2, '0')}.webp`;
-          } else if (num === 13 || num === 14) {
-            return `../assets/capa-${num}n.webp`;
+          const num = parseInt(matchNum[1], 10);
+          if (num >= 1 && num <= 24) {
+            return resolveCatalogImageUrl(`assets/capa-${String(num).padStart(2, '0')}n.webp`);
           }
         }
-        if (name.includes("lisa")) {
-          return "../assets/mockup-capa-lisa.webp";
-        }
-        return "../assets/mockup-capa-lisa.webp";
+        return resolveCatalogImageUrl("assets/mockup-capa-lisa.webp");
       };
 
       let itemsHtml = "";
