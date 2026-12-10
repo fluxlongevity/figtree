@@ -164,6 +164,46 @@
       }
     }
 
+    .topbar-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .ig-nav-pill {
+      display: none;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(255, 248, 236, 0.14);
+      border: 1px solid rgba(255, 248, 236, 0.34);
+      color: #fff8ec;
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: none;
+      backdrop-filter: blur(6px);
+      transition: background 0.2s ease, transform 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .ig-nav-pill:hover {
+      background: rgba(255, 248, 236, 0.24);
+      transform: translateY(-1px);
+    }
+
+    .ig-nav-pill svg {
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+    }
+
+    @media (min-width: 769px) {
+      .ig-nav-pill {
+        display: inline-flex;
+      }
+    }
+
     /* ============================================ */
     /*  2. HERO SECTION (MOBILE-FIRST)              */
     /* ============================================ */
@@ -295,6 +335,95 @@
         padding: 16px 36px;
         font-size: 15px;
       }
+    }
+
+    .ig-hero-wrap {
+      width: 100%;
+    }
+
+    .ig-hero-strip {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 10px;
+      padding: 7px 14px 7px 9px;
+      border-radius: 999px;
+      background: rgba(58, 29, 22, 0.20);
+      border: 1px solid rgba(255, 248, 236, 0.28);
+      color: #fff8ec;
+      text-decoration: none;
+      backdrop-filter: blur(8px);
+      max-width: 100%;
+      transition: background 0.2s ease, transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    @media (min-width: 769px) {
+      .ig-hero-strip {
+        margin-top: 6px;
+        padding: 8px 16px 8px 10px;
+      }
+    }
+
+    .ig-hero-strip:hover {
+      background: rgba(58, 29, 22, 0.30);
+      border-color: rgba(255, 248, 236, 0.45);
+      transform: translateY(-1px);
+    }
+
+    .ig-hero-avatars {
+      display: flex;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .ig-hero-avatars img {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid var(--bg-hero);
+      margin-left: -8px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+    }
+
+    .ig-hero-avatars img:first-child {
+      margin-left: 0;
+    }
+
+    .ig-hero-text {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.25;
+      text-align: left;
+    }
+
+    .ig-hero-text small {
+      font-size: 11px;
+      opacity: 0.88;
+      font-weight: 500;
+      letter-spacing: 0.01em;
+    }
+
+    .ig-hero-text strong {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #fffdf7;
+      margin-top: 1px;
+    }
+
+    .ig-hero-text strong svg {
+      width: 13px;
+      height: 13px;
+      flex-shrink: 0;
+    }
+
+    .ig-hero-arrow {
+      font-size: 13px;
+      opacity: 0.88;
+      margin-left: 2px;
     }
 
     /* ============================================ */
@@ -2668,7 +2797,17 @@ line-height: 1.15;
       <a href="#miolos" class="nav-link">Miolos</a>
       <a href="#depoimentos" class="nav-link">Depoimentos</a>
     </div>
-    <a href="#kits" class="topbar-btn">Montar Kit</a>
+    <div class="topbar-actions">
+      <a href="https://www.instagram.com/figtreebrasil/" target="_blank" rel="noopener noreferrer" class="ig-nav-pill" aria-label="Siga @figtreebrasil no Instagram">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
+          <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
+          <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
+        </svg>
+        <span>@figtreebrasil</span>
+      </a>
+      <a href="#kits" class="topbar-btn">Montar Kit</a>
+    </div>
   </nav>
 
   <!-- 2. HERO SECTION -->
@@ -2693,6 +2832,27 @@ line-height: 1.15;
             <polyline points="19 12 12 19 5 12"></polyline>
           </svg>
         </a>
+        <div class="ig-hero-wrap">
+          <a href="https://www.instagram.com/figtreebrasil/" target="_blank" rel="noopener noreferrer" class="ig-hero-strip" aria-label="Bastidores, novidades e clientes reais — Siga @figtreebrasil no Instagram">
+            <span class="ig-hero-avatars" aria-hidden="true">
+              <img src="assets/capa-18n.webp" alt="" loading="lazy" decoding="async" />
+              <img src="assets/capa-22n.webp" alt="" loading="lazy" decoding="async" />
+              <img src="assets/capa-24n.webp" alt="" loading="lazy" decoding="async" />
+            </span>
+            <span class="ig-hero-text">
+              <small>Bastidores, novidades e clientes reais</small>
+              <strong>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
+                  <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
+                  <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
+                </svg>
+                <span>Siga @figtreebrasil</span>
+                <span class="ig-hero-arrow" aria-hidden="true">↗</span>
+              </strong>
+            </span>
+          </a>
+        </div>
       </div>
     </div>
   </header>
