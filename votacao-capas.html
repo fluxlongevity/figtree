@@ -1,0 +1,1588 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Vote nas Capas e Ganhe Brinde • FigTree</title>
+
+  <!-- Open Graph / WhatsApp Preview -->
+  <meta name="description" content="Escolha suas 3 capas favoritas dos caderninhos FigTree e ganhe +1 caderninho de brinde na sua compra!" />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="pt_BR" />
+  <meta property="og:site_name" content="FigTree" />
+  <meta property="og:title" content="Vote nas capas FigTree e ganhe caderninho de brinde!" />
+  <meta property="og:description" content="Escolha 3 capas favoritas em menos de 30 segundos e garanta +1 caderninho grátis na sua compra!" />
+  <meta property="og:image" content="https://www.figtreebrasil.com.br/assets/preview-whatsapp-1200x630.jpg?v=3" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+
+  <link rel="icon" type="image/x-icon" href="assets/logo/icone_logo.ico" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-cream: #f9f6f0;
+      --bg-hero: #d2723c;
+      --bg-hero-dark: #b85d2b;
+      --paper: #fff8ec;
+      --paper-strong: #fffdf7;
+      --ink: #3a1d16;
+      --muted: #76533f;
+      --accent-dark: #53251b;
+      --sage-bg: #e9f2e1;
+      --sage-dark: #3f5732;
+      --whatsapp: #25d366;
+      --whatsapp-dark: #1da851;
+      --line: rgba(82, 48, 30, 0.12);
+      --shadow-sm: 0 4px 12px rgba(58, 29, 22, 0.06);
+      --shadow-md: 0 12px 28px rgba(58, 29, 22, 0.10);
+      --radius: 16px;
+      --serif: "Cormorant Garamond", "Palatino Linotype", Georgia, serif;
+      --sans: "Inter", Arial, Helvetica, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      min-height: 100%;
+      font-family: var(--sans);
+      color: var(--ink);
+      background-color: var(--bg-cream);
+      overflow-x: hidden;
+    }
+
+    body {
+      padding-bottom: 108px;
+    }
+
+    img {
+      display: block;
+      max-width: 100%;
+    }
+
+    button {
+      font: inherit;
+      cursor: pointer;
+      border: none;
+      background: none;
+      color: inherit;
+    }
+
+    /* ==================== CABEÇALHO ==================== */
+    .hero {
+      background: linear-gradient(160deg, var(--bg-hero) 0%, #c0602d 100%);
+      color: #ffffff;
+      padding: 14px 16px 22px;
+      border-bottom-left-radius: 24px;
+      border-bottom-right-radius: 24px;
+      box-shadow: 0 8px 24px rgba(210, 114, 60, 0.22);
+    }
+
+    .hero-inner {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      gap: 10px;
+    }
+
+    .logo {
+      height: 28px;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .logo img {
+      height: 100%;
+      width: auto;
+    }
+
+    .gift-pill {
+      background: rgba(255, 255, 255, 0.20);
+      border: 1px solid rgba(255, 255, 255, 0.34);
+      color: #fff;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 5px 11px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .hero-title {
+      font-family: var(--serif);
+      font-size: clamp(27px, 6.4vw, 39px);
+      line-height: 1.08;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .hero-subtitle {
+      font-size: 14px;
+      line-height: 1.45;
+      color: rgba(255, 255, 255, 0.94);
+      max-width: 600px;
+    }
+
+    /* ==================== CONTEÚDO ==================== */
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 16px 12px 24px;
+    }
+
+    .view-panel {
+      display: none;
+    }
+
+    .view-panel.active {
+      display: block;
+      animation: fadeUp 0.26s ease;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ==================== TOOLBAR ==================== */
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .filter-tabs {
+      display: inline-flex;
+      background: #efe7dc;
+      padding: 4px;
+      border-radius: 999px;
+      gap: 4px;
+    }
+
+    .filter-tab {
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--muted);
+      transition: background 0.18s ease, color 0.18s ease;
+    }
+
+    .filter-tab.active {
+      background: #ffffff;
+      color: var(--ink);
+      box-shadow: 0 2px 6px rgba(58, 29, 22, 0.08);
+    }
+
+    .clear-btn {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--bg-hero-dark);
+      padding: 6px 10px;
+      border-radius: 8px;
+    }
+
+    .clear-btn[hidden] {
+      display: none;
+    }
+
+    /* ==================== GRADE DE CAPAS ==================== */
+    .covers-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 11px;
+    }
+
+    @media (min-width: 600px) {
+      .covers-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 16px;
+      }
+    }
+
+    @media (min-width: 860px) {
+      .covers-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 18px;
+      }
+    }
+
+    .cover-card {
+      position: relative;
+      background: var(--paper-strong);
+      border: 2px solid var(--line);
+      border-radius: var(--radius);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      user-select: none;
+      cursor: pointer;
+    }
+
+    .cover-card:active {
+      transform: scale(0.98);
+    }
+
+    .cover-card.selected {
+      border-color: var(--bg-hero);
+      box-shadow: 0 10px 22px rgba(210, 114, 60, 0.24);
+      background: #fffaf2;
+    }
+
+    .cover-media {
+      position: relative;
+      aspect-ratio: 3 / 4;
+      background: var(--paper);
+      overflow: hidden;
+    }
+
+    .cover-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.28s ease;
+    }
+
+    .cover-card:hover .cover-media img {
+      transform: scale(1.03);
+    }
+
+    .zoom-btn {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      width: 32px;
+      height: 32px;
+      border-radius: 999px;
+      background: rgba(255, 253, 247, 0.92);
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.14);
+      z-index: 2;
+    }
+
+    .select-indicator {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      width: 30px;
+      height: 30px;
+      border-radius: 999px;
+      background: rgba(255, 253, 247, 0.92);
+      border: 2px solid rgba(58, 29, 22, 0.24);
+      color: transparent;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 2;
+      transition: all 0.16s ease;
+      pointer-events: none;
+    }
+
+    .cover-card.selected .select-indicator {
+      background: var(--bg-hero);
+      border-color: var(--bg-hero);
+      color: #ffffff;
+      transform: scale(1.08);
+      box-shadow: 0 4px 10px rgba(210, 114, 60, 0.40);
+    }
+
+    .cover-body {
+      padding: 9px 10px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      flex: 1;
+      justify-content: space-between;
+    }
+
+    .cover-name {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink);
+      text-align: center;
+    }
+
+    .vote-btn {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      font-weight: 700;
+      background: #f2e8dc;
+      color: var(--ink);
+      transition: background 0.16s ease, color 0.16s ease;
+    }
+
+    .cover-card.selected .vote-btn {
+      background: var(--bg-hero);
+      color: #ffffff;
+    }
+
+    .empty-state {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 36px 16px;
+      background: var(--paper-strong);
+      border: 1.5px dashed var(--line);
+      border-radius: var(--radius);
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    /* ==================== SKELETON ==================== */
+    @keyframes shimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    .skeleton-card {
+      background: var(--paper-strong);
+      border: 1.5px solid var(--line);
+      border-radius: var(--radius);
+      overflow: hidden;
+      padding-bottom: 10px;
+    }
+
+    .skeleton-img {
+      aspect-ratio: 3 / 4;
+      background: linear-gradient(90deg, #efe7dc 25%, #f7f1e8 50%, #efe7dc 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.3s infinite linear;
+    }
+
+    .skeleton-line {
+      height: 12px;
+      margin: 10px 16px 0;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #efe7dc 25%, #f7f1e8 50%, #efe7dc 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.3s infinite linear;
+    }
+
+    /* ==================== BARRA FIXA INFERIOR (ETAPA 1) ==================== */
+    .sticky-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(255, 253, 247, 0.97);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid var(--line);
+      padding: 12px 14px calc(12px + env(safe-area-inset-bottom));
+      z-index: 40;
+      box-shadow: 0 -8px 24px rgba(58, 29, 22, 0.08);
+      transition: transform 0.25s ease;
+    }
+
+    .sticky-bar.hidden {
+      transform: translateY(115%);
+    }
+
+    .sticky-bar-inner {
+      max-width: 960px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .sticky-status {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      gap: 4px;
+    }
+
+    .sticky-count {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--ink);
+    }
+
+    .progress-dots {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .progress-dot {
+      width: 24px;
+      height: 6px;
+      border-radius: 999px;
+      background: #e6dbd0;
+      transition: background 0.2s ease;
+    }
+
+    .progress-dot.filled {
+      background: var(--bg-hero);
+    }
+
+    .sticky-cta-btn {
+      flex-shrink: 0;
+      background: var(--bg-hero);
+      color: #ffffff;
+      padding: 12px 18px;
+      border-radius: 12px;
+      font-size: 13.5px;
+      font-weight: 800;
+      box-shadow: 0 6px 16px rgba(210, 114, 60, 0.28);
+      transition: background 0.15s ease, opacity 0.15s ease;
+    }
+
+    .sticky-cta-btn:hover:not(:disabled) {
+      background: var(--bg-hero-dark);
+    }
+
+    .sticky-cta-btn:disabled {
+      background: #cbb8a8;
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+
+    /* ==================== CARDS DE ETAPA / RECOMPENSA ==================== */
+    .stage-card {
+      max-width: 560px;
+      margin: 8px auto 0;
+      background: var(--paper-strong);
+      border: 1.5px solid var(--line);
+      border-radius: 22px;
+      padding: 24px 18px;
+      box-shadow: var(--shadow-md);
+    }
+
+    @media (min-width: 600px) {
+      .stage-card {
+        padding: 30px 26px;
+      }
+    }
+
+    .reward-banner {
+      background: var(--sage-bg);
+      color: var(--sage-dark);
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-size: 13.5px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 16px;
+      text-align: center;
+    }
+
+    .stage-title {
+      font-family: var(--serif);
+      font-size: 30px;
+      line-height: 1.1;
+      text-align: center;
+      margin-bottom: 8px;
+      color: var(--ink);
+    }
+
+    .stage-desc {
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--muted);
+      text-align: center;
+      margin-bottom: 18px;
+    }
+
+    .chosen-thumbs {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .chosen-thumb {
+      width: 76px;
+      background: var(--paper);
+      border: 1.5px solid var(--line);
+      border-radius: 10px;
+      overflow: hidden;
+      text-align: center;
+    }
+
+    .chosen-thumb img {
+      width: 100%;
+      aspect-ratio: 3 / 4;
+      object-fit: cover;
+    }
+
+    .chosen-thumb span {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 2px;
+      color: var(--ink);
+    }
+
+    /* CAIXA DE CONVITE PARA ETAPA 2 */
+    .bonus-box {
+      background: linear-gradient(145deg, #fff5e6 0%, #fce8d4 100%);
+      border: 2px solid rgba(210, 114, 60, 0.35);
+      border-radius: 18px;
+      padding: 18px 16px;
+      text-align: center;
+      margin-bottom: 16px;
+    }
+
+    .bonus-tag {
+      display: inline-block;
+      background: var(--bg-hero);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+
+    .bonus-title {
+      font-family: var(--serif);
+      font-size: 25px;
+      line-height: 1.12;
+      color: var(--ink);
+      margin-bottom: 6px;
+    }
+
+    .bonus-text {
+      font-size: 13.5px;
+      line-height: 1.45;
+      color: var(--muted);
+      margin-bottom: 14px;
+    }
+
+    /* BOTÕES */
+    .btn-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 14px 18px;
+      border-radius: 13px;
+      background: var(--bg-hero);
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 800;
+      box-shadow: 0 8px 18px rgba(210, 114, 60, 0.28);
+      transition: background 0.15s ease;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--bg-hero-dark);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .btn-whatsapp {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      padding: 14px 18px;
+      border-radius: 13px;
+      background: var(--whatsapp);
+      color: #ffffff;
+      font-size: 14.5px;
+      font-weight: 800;
+      text-decoration: none;
+      box-shadow: 0 6px 16px rgba(37, 211, 102, 0.26);
+      transition: background 0.15s ease;
+    }
+
+    .btn-whatsapp:hover {
+      background: var(--whatsapp-dark);
+    }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      padding: 12px 16px;
+      border-radius: 12px;
+      background: #efe7dc;
+      color: var(--ink);
+      font-size: 13.5px;
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    .btn-ghost {
+      width: 100%;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      padding: 8px;
+      text-decoration: underline;
+    }
+
+    /* ==================== FORMULÁRIO DA ETAPA 2 ==================== */
+    .field-group {
+      margin-bottom: 16px;
+      text-align: left;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 8px;
+    }
+
+    .field-optional {
+      font-weight: 500;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .chips-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .chip {
+      padding: 9px 14px;
+      border-radius: 999px;
+      border: 1.5px solid var(--line);
+      background: var(--bg-cream);
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 600;
+      transition: all 0.15s ease;
+    }
+
+    .chip.selected {
+      background: var(--accent-dark);
+      border-color: var(--accent-dark);
+      color: #ffffff;
+    }
+
+    .inputs-row {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    @media (min-width: 520px) {
+      .inputs-row {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .text-input,
+    .textarea-input {
+      width: 100%;
+      border: 1.5px solid var(--line);
+      border-radius: 12px;
+      background: #ffffff;
+      padding: 12px 14px;
+      font-family: var(--sans);
+      font-size: 14.5px;
+      color: var(--ink);
+      outline: none;
+    }
+
+    .text-input:focus,
+    .textarea-input:focus {
+      border-color: var(--bg-hero);
+      box-shadow: 0 0 0 3px rgba(210, 114, 60, 0.15);
+    }
+
+    .textarea-input {
+      resize: vertical;
+      min-height: 74px;
+    }
+
+    /* ==================== MODAL DE ZOOM ==================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(29, 14, 10, 0.80);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 80;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 420px;
+      background: var(--paper-strong);
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .modal-title {
+      font-family: var(--serif);
+      font-size: 22px;
+      font-weight: 700;
+    }
+
+    .modal-close {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      background: #efe7dc;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .modal-image-wrap {
+      background: var(--paper);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .modal-image-wrap img {
+      max-height: 54vh;
+      width: auto;
+      border-radius: 12px;
+      object-fit: contain;
+    }
+
+    .angle-tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .angle-tab {
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: #efe7dc;
+      color: var(--muted);
+    }
+
+    .angle-tab.active {
+      background: var(--ink);
+      color: #ffffff;
+    }
+
+    .modal-footer {
+      padding: 12px 16px 14px;
+    }
+
+    .modal-select-btn {
+      width: 100%;
+      padding: 13px 16px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 800;
+      background: var(--bg-hero);
+      color: #ffffff;
+    }
+
+    .modal-select-btn.is-selected {
+      background: var(--accent-dark);
+    }
+
+    /* ==================== TOAST ==================== */
+    .toast {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-80px);
+      background: var(--ink);
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      z-index: 100;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+      transition: transform 0.22s ease;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- CABEÇALHO -->
+  <header class="hero">
+    <div class="hero-inner">
+      <div class="topbar">
+        <a href="index.html" class="logo" aria-label="FigTree">
+          <img src="assets/logo/10-figtree_logo_horizontal_branco_flor-vazada_transparente_sem-margem.webp" alt="FigTree" />
+        </a>
+        <span class="gift-pill" id="heroPill">🎁 +1 caderninho de brinde</span>
+      </div>
+
+      <h1 class="hero-title" id="heroTitle">Escolha suas 3 capas favoritas</h1>
+      <p class="hero-subtitle" id="heroSubtitle">
+        Ajude a escolher quais capas entram na pronta entrega! Votou em <strong>3 ou mais capas</strong>, ganhou <strong>+1 caderninho grátis</strong> na sua compra.
+      </p>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- ==================== ETAPA 1: VOTAÇÃO DAS CAPAS ==================== -->
+    <section class="view-panel active" id="step1Panel">
+      <div class="toolbar">
+        <div class="filter-tabs" role="tablist" aria-label="Filtrar capas">
+          <button type="button" class="filter-tab active" data-filter="all" role="tab" aria-selected="true">
+            Todas (<span id="totalCoversCount">...</span>)
+          </button>
+          <button type="button" class="filter-tab" data-filter="selected" role="tab" aria-selected="false">
+            Escolhidas (<span id="selectedTabCount">0</span>)
+          </button>
+        </div>
+
+        <button type="button" class="clear-btn" id="clearSelectionBtn" hidden>
+          Limpar
+        </button>
+      </div>
+
+      <div class="covers-grid" id="coversGrid" aria-label="Galeria de capas para votação"></div>
+    </section>
+
+    <!-- ==================== TRANSIÇÃO: BRINDE 1 LIBERADO + CONVITE ETAPA 2 ==================== -->
+    <section class="view-panel" id="reward1Panel">
+      <div class="stage-card">
+        <div class="reward-banner">
+          🎉 Brinde garantido: +1 caderninho grátis na sua compra!
+        </div>
+        <h2 class="stage-title">Voto registrado!</h2>
+        <p class="stage-desc">
+          Obrigado por votar! Suas capas favoritas já entraram no nosso ranking oficial:
+        </p>
+
+        <div class="chosen-thumbs" id="chosenThumbs1"></div>
+
+        <div class="bonus-box">
+          <span class="bonus-tag">Bônus rápido • 20 segundos</span>
+          <h3 class="bonus-title">Quer ganhar +1 caderninho extra?</h3>
+          <p class="bonus-text">
+            Responda só mais <strong>3 perguntinhas rápidas</strong> (miolo, uso e contato) e passe de 1 para <strong>2 caderninhos de brinde</strong> na sua compra!
+          </p>
+          <button type="button" class="btn-primary" id="goToStep2Btn">
+            Sim! Quero ganhar +1 caderninho extra →
+          </button>
+        </div>
+
+        <div class="btn-stack">
+          <a href="#" class="btn-whatsapp" id="whatsappStep1Btn" target="_blank" rel="noopener noreferrer">
+            Resgatar meu 1 brinde agora no WhatsApp
+          </a>
+          <button type="button" class="btn-ghost" id="backToCoversBtn">
+            Alterar minhas capas escolhidas
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ETAPA 2: PERGUNTAS EXTRAS PARA DOBRAR O BRINDE ==================== -->
+    <section class="view-panel" id="step2Panel">
+      <div class="stage-card">
+        <div class="reward-banner">
+          🎁 Etapa 2: responda para liberar +2 caderninhos grátis
+        </div>
+        <h2 class="stage-title">Só mais 3 detalhes rápidos</h2>
+        <p class="stage-desc">
+          Assim já deixamos a pronta entrega do jeitinho que você prefere.
+        </p>
+
+        <form id="step2Form" novalidate>
+          <div class="field-group">
+            <label class="field-label">1. Qual miolo você mais usa?</label>
+            <div class="chips-group" id="interiorChips" role="group" aria-label="Miolo preferido">
+              <button type="button" class="chip" data-value="Pautado">Pautado</button>
+              <button type="button" class="chip" data-value="Pontilhado">Pontilhado</button>
+              <button type="button" class="chip" data-value="Quadriculado">Quadriculado</button>
+              <button type="button" class="chip" data-value="Sem pauta (Liso)">Sem pauta (Liso)</button>
+              <button type="button" class="chip" data-value="Tanto faz">Tanto faz</button>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label">2. Você compraria para:</label>
+            <div class="chips-group" id="purposeChips" role="group" aria-label="Finalidade">
+              <button type="button" class="chip" data-value="Uso próprio">Uso próprio</button>
+              <button type="button" class="chip" data-value="Presentear">Presentear</button>
+              <button type="button" class="chip" data-value="Os dois">Os dois</button>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label">3. Seus dados para garantirmos seu brinde e avisar na pronta entrega:</label>
+            <div class="inputs-row">
+              <input type="text" class="text-input" id="voterName" placeholder="Seu nome" autocomplete="name" />
+              <input type="tel" class="text-input" id="voterWhatsapp" placeholder="Seu WhatsApp (DDD + número)" autocomplete="tel" />
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="voterNotes">
+              Alguma sugestão de tema ou capa? <span class="field-optional">(opcional)</span>
+            </label>
+            <textarea class="textarea-input" id="voterNotes" placeholder="Ex: Capas minimalistas, frases, botânicas..."></textarea>
+          </div>
+
+          <div class="btn-stack">
+            <button type="submit" class="btn-primary" id="submitStep2Btn">
+              Finalizar e garantir +2 caderninhos de brinde 🎁
+            </button>
+            <button type="button" class="btn-ghost" id="backToReward1Btn">
+              Voltar
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- ==================== FINAL: BRINDE DOBRADO LIBERADO ==================== -->
+    <section class="view-panel" id="reward2Panel">
+      <div class="stage-card">
+        <div class="reward-banner">
+          🏆 Parabéns! Brinde dobrado: +2 caderninhos grátis na sua compra!
+        </div>
+        <h2 class="stage-title">Tudo salvo com sucesso!</h2>
+        <p class="stage-desc">
+          Suas escolhas e preferências foram registradas. Toque no botão abaixo para nos mandar um oi no WhatsApp e deixar seus <strong>2 brindes reservados</strong>:
+        </p>
+
+        <div class="chosen-thumbs" id="chosenThumbs2"></div>
+
+        <div class="btn-stack">
+          <a href="#" class="btn-whatsapp" id="whatsappStep2Btn" target="_blank" rel="noopener noreferrer">
+            Resgatar meus 2 brindes no WhatsApp
+          </a>
+          <a href="index.html" class="btn-secondary">
+            Ir para a loja de caderninhos
+          </a>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- BARRA INFERIOR FIXA (ETAPA 1) -->
+  <div class="sticky-bar" id="stickyBar">
+    <div class="sticky-bar-inner">
+      <div class="sticky-status">
+        <span class="sticky-count" id="stickyCount">Escolha 3 capas favoritas</span>
+        <div class="progress-dots" aria-hidden="true">
+          <span class="progress-dot" id="dot1"></span>
+          <span class="progress-dot" id="dot2"></span>
+          <span class="progress-dot" id="dot3"></span>
+        </div>
+      </div>
+      <button type="button" class="sticky-cta-btn" id="confirmStep1Btn" disabled>
+        Faltam 3 capas
+      </button>
+    </div>
+  </div>
+
+  <!-- MODAL DE ZOOM -->
+  <div class="modal-backdrop" id="zoomModal" role="dialog" aria-modal="true" aria-labelledby="zoomModalTitle">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 class="modal-title" id="zoomModalTitle">Capa</h3>
+        <button type="button" class="modal-close" id="closeZoomBtn" aria-label="Fechar">×</button>
+      </div>
+      <div class="modal-image-wrap">
+        <img id="zoomModalImg" src="" alt="" />
+        <div class="angle-tabs" id="zoomAngleTabs"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="modal-select-btn" id="zoomModalSelectBtn">
+          Escolher esta capa
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SELLER_WHATSAPP = "5521969467886";
+    const BACKEND_URL = "https://script.google.com/macros/s/AKfycbycjYy2UiWKMJAQcrFEs9IFJ42LTKtSJMgUufCYErjlX9U80m6V7M1pHvRb0gbH5TSF/exec";
+    const CATALOG_CACHE_KEY = "figtree_catalogo_cache_v1";
+    const MIN_COVERS = 3;
+
+    let covers = [];
+    const selectedIds = new Set();
+    let activeFilter = "all";
+    let zoomCoverId = null;
+    let currentVoteId = "";
+    let selectedInterior = "";
+    let selectedPurpose = "";
+
+    const heroPill = document.getElementById("heroPill");
+    const heroTitle = document.getElementById("heroTitle");
+    const heroSubtitle = document.getElementById("heroSubtitle");
+
+    const step1Panel = document.getElementById("step1Panel");
+    const reward1Panel = document.getElementById("reward1Panel");
+    const step2Panel = document.getElementById("step2Panel");
+    const reward2Panel = document.getElementById("reward2Panel");
+
+    const coversGrid = document.getElementById("coversGrid");
+    const totalCoversCount = document.getElementById("totalCoversCount");
+    const selectedTabCount = document.getElementById("selectedTabCount");
+    const clearSelectionBtn = document.getElementById("clearSelectionBtn");
+    const stickyBar = document.getElementById("stickyBar");
+    const stickyCount = document.getElementById("stickyCount");
+    const confirmStep1Btn = document.getElementById("confirmStep1Btn");
+    const dots = [
+      document.getElementById("dot1"),
+      document.getElementById("dot2"),
+      document.getElementById("dot3")
+    ];
+
+    const chosenThumbs1 = document.getElementById("chosenThumbs1");
+    const chosenThumbs2 = document.getElementById("chosenThumbs2");
+    const goToStep2Btn = document.getElementById("goToStep2Btn");
+    const whatsappStep1Btn = document.getElementById("whatsappStep1Btn");
+    const whatsappStep2Btn = document.getElementById("whatsappStep2Btn");
+    const backToCoversBtn = document.getElementById("backToCoversBtn");
+    const backToReward1Btn = document.getElementById("backToReward1Btn");
+    const step2Form = document.getElementById("step2Form");
+    const submitStep2Btn = document.getElementById("submitStep2Btn");
+    const toastEl = document.getElementById("toast");
+
+    const zoomModal = document.getElementById("zoomModal");
+    const zoomModalTitle = document.getElementById("zoomModalTitle");
+    const zoomModalImg = document.getElementById("zoomModalImg");
+    const zoomAngleTabs = document.getElementById("zoomAngleTabs");
+    const zoomModalSelectBtn = document.getElementById("zoomModalSelectBtn");
+    const closeZoomBtn = document.getElementById("closeZoomBtn");
+
+    let toastTimer = null;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2200);
+    }
+
+    function showPanel(panelName) {
+      [step1Panel, reward1Panel, step2Panel, reward2Panel].forEach(p => p.classList.remove("active"));
+      if (panelName === "step1") {
+        step1Panel.classList.add("active");
+        stickyBar.classList.remove("hidden");
+        heroPill.textContent = "🎁 +1 caderninho de brinde";
+        heroTitle.textContent = "Escolha suas 3 capas favoritas";
+        heroSubtitle.innerHTML = "Ajude a escolher quais capas entram na pronta entrega! Votou em <strong>3 ou mais capas</strong>, ganhou <strong>+1 caderninho grátis</strong> na sua compra.";
+      } else if (panelName === "reward1") {
+        reward1Panel.classList.add("active");
+        stickyBar.classList.add("hidden");
+        heroPill.textContent = "✅ Etapa 1 concluída";
+        heroTitle.textContent = "Seu 1º brinde está garantido!";
+        heroSubtitle.innerHTML = "Você já garantiu <strong>+1 caderninho grátis</strong>. Quer dobrar para <strong>2 brindes</strong>?";
+      } else if (panelName === "step2") {
+        step2Panel.classList.add("active");
+        stickyBar.classList.add("hidden");
+        heroPill.textContent = "🎁 Etapa 2 • Brinde extra";
+        heroTitle.textContent = "Dobre o seu brinde!";
+        heroSubtitle.innerHTML = "Responda só mais 3 detalhes rápidos e garanta <strong>+2 caderninhos grátis</strong> na sua compra.";
+      } else if (panelName === "reward2") {
+        reward2Panel.classList.add("active");
+        stickyBar.classList.add("hidden");
+        heroPill.textContent = "🏆 2 brindes liberados";
+        heroTitle.textContent = "Brinde dobrado garantido!";
+        heroSubtitle.innerHTML = "Obrigado por participar! Agora é só mandar um oi no WhatsApp para deixar tudo reservado.";
+      }
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function getCoverImages(cover) {
+      if (!cover) return [];
+      return String(cover.src || "").split("|").map(s => s.trim()).filter(Boolean);
+    }
+
+    function normalizeCovers(rawCovers) {
+      return rawCovers
+        .filter(c => c && c.name)
+        .map((c, idx) => {
+          const images = getCoverImages(c);
+          const primary = images[0] || c.thumbSrc || "";
+          return {
+            id: c.id || `cover-${idx + 1}`,
+            name: c.name,
+            thumb: c.thumbSrc || primary,
+            images: images.length > 0 ? images : (primary ? [primary] : [])
+          };
+        })
+        .filter(c => c.thumb);
+    }
+
+    function renderSkeleton(count = 12) {
+      coversGrid.innerHTML = Array.from({ length: count }).map(() => `
+        <div class="skeleton-card" aria-hidden="true">
+          <div class="skeleton-img"></div>
+          <div class="skeleton-line"></div>
+        </div>
+      `).join("");
+    }
+
+    function renderGrid() {
+      totalCoversCount.textContent = covers.length;
+
+      if (covers.length === 0) {
+        coversGrid.innerHTML = `
+          <div class="empty-state">
+            Não foi possível carregar as capas agora.<br/>
+            Verifique sua conexão e recarregue a página.
+          </div>
+        `;
+        return;
+      }
+
+      const list = activeFilter === "selected"
+        ? covers.filter(c => selectedIds.has(c.id))
+        : covers;
+
+      if (list.length === 0) {
+        coversGrid.innerHTML = `
+          <div class="empty-state">
+            Você ainda não marcou nenhuma capa.<br/>
+            Volte para <strong>Todas</strong> e escolha pelo menos 3 capas!
+          </div>
+        `;
+        return;
+      }
+
+      coversGrid.innerHTML = list.map(cover => {
+        const isSelected = selectedIds.has(cover.id);
+        return `
+          <article class="cover-card ${isSelected ? "selected" : ""}" data-action="toggle" data-id="${cover.id}">
+            <div class="cover-media">
+              <img src="${cover.thumb}" alt="${cover.name}" loading="lazy" decoding="async" />
+              <button type="button" class="zoom-btn" data-action="zoom" data-id="${cover.id}" aria-label="Ampliar ${cover.name}" title="Ver maior">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="11" cy="11" r="7"></circle>
+                  <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                  <line x1="11" y1="8" x2="11" y2="14"></line>
+                  <line x1="8" y1="11" x2="14" y2="11"></line>
+                </svg>
+              </button>
+              <span class="select-indicator" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+              </span>
+            </div>
+            <div class="cover-body">
+              <div class="cover-name">${cover.name}</div>
+              <button type="button" class="vote-btn" aria-pressed="${isSelected}">
+                ${isSelected ? "✓ Escolhida" : "Escolher"}
+              </button>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    function updateCounters() {
+      const count = selectedIds.size;
+      selectedTabCount.textContent = count;
+      clearSelectionBtn.hidden = count === 0;
+
+      dots.forEach((dot, idx) => {
+        dot.classList.toggle("filled", count > idx);
+      });
+
+      if (count < MIN_COVERS) {
+        const missing = MIN_COVERS - count;
+        stickyCount.textContent = count === 0
+          ? "Escolha 3 capas favoritas"
+          : `${count} de ${MIN_COVERS} capas escolhidas`;
+        confirmStep1Btn.disabled = true;
+        confirmStep1Btn.textContent = missing === 1 ? "Falta 1 capa" : `Faltam ${missing} capas`;
+      } else {
+        stickyCount.textContent = `${count} capas escolhidas!`;
+        confirmStep1Btn.disabled = false;
+        confirmStep1Btn.textContent = "Enviar e ganhar brinde 🎁";
+      }
+    }
+
+    function toggleCover(id) {
+      if (selectedIds.has(id)) {
+        selectedIds.delete(id);
+      } else {
+        selectedIds.add(id);
+      }
+      renderGrid();
+      updateCounters();
+      if (zoomCoverId === id) {
+        updateZoomModalButton();
+      }
+    }
+
+    function getChosenCovers() {
+      return covers.filter(c => selectedIds.has(c.id));
+    }
+
+    function renderThumbs(container, chosen) {
+      container.innerHTML = chosen.map(c => `
+        <div class="chosen-thumb">
+          <img src="${c.thumb}" alt="${c.name}" />
+          <span>${c.name}</span>
+        </div>
+      `).join("");
+    }
+
+    function buildWhatsappLink({ chosen, bonusText, extra = null }) {
+      const lines = [
+        `Olá! Participei da votação de capas da FigTree e garanti meu brinde (${bonusText}):`,
+        "",
+        `• Capas escolhidas: ${chosen.map(c => c.name).join(", ")}`
+      ];
+      if (extra) {
+        if (extra.interior) lines.push(`• Miolo preferido: ${extra.interior}`);
+        if (extra.purpose) lines.push(`• Compraria para: ${extra.purpose}`);
+        if (extra.name) lines.push(`• Nome: ${extra.name}`);
+        if (extra.notes) lines.push(`• Sugestão: ${extra.notes}`);
+      }
+      return `https://wa.me/${SELLER_WHATSAPP}?text=${encodeURIComponent(lines.join("\n"))}`;
+    }
+
+    // ==================== EVENTOS DA ETAPA 1 ====================
+    coversGrid.addEventListener("click", (e) => {
+      const zoomBtn = e.target.closest('[data-action="zoom"]');
+      if (zoomBtn) {
+        e.stopPropagation();
+        openZoomModal(zoomBtn.dataset.id);
+        return;
+      }
+      const card = e.target.closest('[data-action="toggle"]');
+      if (card) {
+        toggleCover(card.dataset.id);
+      }
+    });
+
+    document.querySelectorAll(".filter-tab").forEach(tab => {
+      tab.addEventListener("click", () => {
+        activeFilter = tab.dataset.filter;
+        document.querySelectorAll(".filter-tab").forEach(t => {
+          const isActive = t === tab;
+          t.classList.toggle("active", isActive);
+          t.setAttribute("aria-selected", String(isActive));
+        });
+        renderGrid();
+      });
+    });
+
+    clearSelectionBtn.addEventListener("click", () => {
+      selectedIds.clear();
+      if (activeFilter === "selected") {
+        activeFilter = "all";
+        document.querySelectorAll(".filter-tab").forEach(t => {
+          const isAll = t.dataset.filter === "all";
+          t.classList.toggle("active", isAll);
+          t.setAttribute("aria-selected", String(isAll));
+        });
+      }
+      renderGrid();
+      updateCounters();
+      showToast("Seleção limpa");
+    });
+
+    confirmStep1Btn.addEventListener("click", async () => {
+      const chosen = getChosenCovers();
+      if (chosen.length < MIN_COVERS) {
+        showToast(`Escolha pelo menos ${MIN_COVERS} capas`);
+        return;
+      }
+
+      confirmStep1Btn.disabled = true;
+      confirmStep1Btn.textContent = "Salvando voto...";
+
+      currentVoteId = `V-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+
+      try {
+        const res = await fetch(BACKEND_URL, {
+          method: "POST",
+          body: JSON.stringify({
+            action: "salvar_voto_capas",
+            voteId: currentVoteId,
+            covers: chosen.map(c => c.name)
+          })
+        });
+        const data = await res.json();
+        if (data && data.voteId) {
+          currentVoteId = data.voteId;
+        }
+      } catch (err) {
+        console.warn("Erro ao registrar Etapa 1 na planilha:", err);
+      }
+
+      renderThumbs(chosenThumbs1, chosen);
+      whatsappStep1Btn.href = buildWhatsappLink({
+        chosen,
+        bonusText: "+1 caderninho grátis na compra"
+      });
+
+      updateCounters();
+      showPanel("reward1");
+    });
+
+    goToStep2Btn.addEventListener("click", () => showPanel("step2"));
+    backToCoversBtn.addEventListener("click", () => showPanel("step1"));
+    backToReward1Btn.addEventListener("click", () => showPanel("reward1"));
+
+    // ==================== EVENTOS DA ETAPA 2 ====================
+    function bindChipGroup(containerId, onChange) {
+      const container = document.getElementById(containerId);
+      container.addEventListener("click", (e) => {
+        const chip = e.target.closest(".chip");
+        if (!chip) return;
+        const already = chip.classList.contains("selected");
+        container.querySelectorAll(".chip").forEach(c => c.classList.remove("selected"));
+        if (already) {
+          onChange("");
+        } else {
+          chip.classList.add("selected");
+          onChange(chip.dataset.value);
+        }
+      });
+    }
+
+    bindChipGroup("interiorChips", (v) => { selectedInterior = v; });
+    bindChipGroup("purposeChips", (v) => { selectedPurpose = v; });
+
+    const whatsappInput = document.getElementById("voterWhatsapp");
+    whatsappInput.addEventListener("input", () => {
+      const d = whatsappInput.value.replace(/\D/g, "").slice(0, 11);
+      if (d.length > 6) {
+        whatsappInput.value = `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
+      } else if (d.length > 2) {
+        whatsappInput.value = `(${d.slice(0, 2)}) ${d.slice(2)}`;
+      } else {
+        whatsappInput.value = d;
+      }
+    });
+
+    step2Form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const nameVal = document.getElementById("voterName").value.trim();
+      const whatsappVal = whatsappInput.value.trim();
+      const notesVal = document.getElementById("voterNotes").value.trim();
+
+      if (!selectedInterior && !selectedPurpose && !nameVal && !whatsappVal) {
+        showToast("Responda pelo menos uma perguntinha acima");
+        return;
+      }
+
+      submitStep2Btn.disabled = true;
+      submitStep2Btn.textContent = "Salvando e liberando brinde...";
+
+      const chosen = getChosenCovers();
+      const extra = {
+        interior: selectedInterior,
+        purpose: selectedPurpose,
+        name: nameVal,
+        whatsapp: whatsappVal,
+        notes: notesVal
+      };
+
+      try {
+        await fetch(BACKEND_URL, {
+          method: "POST",
+          body: JSON.stringify({
+            action: "atualizar_voto_capas",
+            voteId: currentVoteId,
+            covers: chosen.map(c => c.name),
+            ...extra
+          })
+        });
+      } catch (err) {
+        console.warn("Erro ao registrar Etapa 2 na planilha:", err);
+      }
+
+      renderThumbs(chosenThumbs2, chosen);
+      whatsappStep2Btn.href = buildWhatsappLink({
+        chosen,
+        bonusText: "+2 caderninhos grátis na compra",
+        extra
+      });
+
+      submitStep2Btn.disabled = false;
+      submitStep2Btn.textContent = "Finalizar e garantir +2 caderninhos de brinde 🎁";
+      showPanel("reward2");
+    });
+
+    // ==================== MODAL DE ZOOM (COM ÂNGULOS) ====================
+    const ANGLE_LABELS = ["Capa", "Aberto", "Contracapa"];
+
+    function openZoomModal(id) {
+      const cover = covers.find(c => c.id === id);
+      if (!cover) return;
+      zoomCoverId = id;
+      zoomModalTitle.textContent = cover.name;
+      zoomModalImg.src = cover.images[0] || cover.thumb;
+      zoomModalImg.alt = cover.name;
+
+      if (cover.images.length > 1) {
+        zoomAngleTabs.innerHTML = cover.images.map((imgUrl, idx) => `
+          <button type="button" class="angle-tab ${idx === 0 ? "active" : ""}" data-img="${imgUrl}">
+            ${ANGLE_LABELS[idx] || `Foto ${idx + 1}`}
+          </button>
+        `).join("");
+        zoomAngleTabs.style.display = "flex";
+      } else {
+        zoomAngleTabs.innerHTML = "";
+        zoomAngleTabs.style.display = "none";
+      }
+
+      updateZoomModalButton();
+      zoomModal.classList.add("open");
+    }
+
+    zoomAngleTabs.addEventListener("click", (e) => {
+      const btn = e.target.closest(".angle-tab");
+      if (!btn) return;
+      zoomModalImg.src = btn.dataset.img;
+      zoomAngleTabs.querySelectorAll(".angle-tab").forEach(b => b.classList.toggle("active", b === btn));
+    });
+
+    function updateZoomModalButton() {
+      const isSelected = selectedIds.has(zoomCoverId);
+      zoomModalSelectBtn.classList.toggle("is-selected", isSelected);
+      zoomModalSelectBtn.textContent = isSelected
+        ? "✓ Capa escolhida (toque para remover)"
+        : "Escolher esta capa";
+    }
+
+    function closeZoomModal() {
+      zoomModal.classList.remove("open");
+      zoomCoverId = null;
+    }
+
+    zoomModalSelectBtn.addEventListener("click", () => {
+      if (zoomCoverId) toggleCover(zoomCoverId);
+    });
+    closeZoomBtn.addEventListener("click", closeZoomModal);
+    zoomModal.addEventListener("click", (e) => {
+      if (e.target === zoomModal) closeZoomModal();
+    });
+
+    // ==================== CATÁLOGO DINÂMICO ====================
+    let lastSig = "";
+
+    function applyCatalog(rawCovers) {
+      const normalized = normalizeCovers(rawCovers);
+      if (normalized.length === 0) return false;
+      const sig = JSON.stringify(normalized);
+      if (sig === lastSig) return true;
+      lastSig = sig;
+      covers = normalized;
+      renderGrid();
+      updateCounters();
+      return true;
+    }
+
+    function loadFromCache() {
+      try {
+        const raw = localStorage.getItem(CATALOG_CACHE_KEY);
+        if (!raw) return false;
+        const cached = JSON.parse(raw);
+        if (cached && Array.isArray(cached.covers) && cached.covers.length > 0) {
+          return applyCatalog(cached.covers);
+        }
+      } catch (_) {}
+      return false;
+    }
+
+    async function loadLiveCatalog() {
+      try {
+        const response = await fetch(BACKEND_URL, {
+          method: "POST",
+          body: JSON.stringify({ action: "get_catalogo" })
+        });
+        if (!response.ok) throw new Error("HTTP " + response.status);
+        const data = await response.json();
+        if (!data.success || !Array.isArray(data.covers)) {
+          throw new Error(data.error || "Catálogo indisponível");
+        }
+        try {
+          localStorage.setItem(CATALOG_CACHE_KEY, JSON.stringify({
+            covers: data.covers,
+            interiors: data.interiors || [],
+            savedAt: Date.now()
+          }));
+        } catch (_) {}
+        applyCatalog(data.covers);
+      } catch (err) {
+        console.error("Erro ao carregar catálogo atualizado:", err);
+        if (covers.length === 0) {
+          renderGrid();
+        }
+      }
+    }
+
+    if (!loadFromCache()) {
+      renderSkeleton(12);
+    }
+    updateCounters();
+    loadLiveCatalog();
+  </script>
+</body>
+</html>

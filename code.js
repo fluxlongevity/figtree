@@ -73,6 +73,8 @@ function doPost(e) {
       "validar_cupom",
       "get_promocoes",
       "get_catalogo",
+      "salvar_voto_capas",
+      "atualizar_voto_capas",
       "login_admin"
     ];
 
@@ -359,6 +361,18 @@ function doPost(e) {
 
     if (action === "alternar_status_catalogo") {
       const response = alternarStatusCatalogo(requestData.id);
+      return ContentService.createTextOutput(JSON.stringify(response))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+
+    if (action === "salvar_voto_capas") {
+      const response = salvarVotoCapas(requestData);
+      return ContentService.createTextOutput(JSON.stringify(response))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+
+    if (action === "atualizar_voto_capas") {
+      const response = atualizarVotoCapas(requestData);
       return ContentService.createTextOutput(JSON.stringify(response))
         .setMimeType(ContentService.MimeType.JSON);
     }
@@ -4323,5 +4337,190 @@ function alternarStatusCatalogo(itemId) {
   }
   return { success: false, error: "Item não encontrado." };
 }
+
+// =========================================================================
+// VOTAÇÃO DE CAPAS + RANKING AUTOMÁTICO NO GOOGLE SHEETS
+// =========================================================================
+
+function abrirSpreadsheetPrincipal_() {
+  const spreadsheetId = getSpreadsheetId();
+  let ss = null;
+  try {
+    ss = SpreadsheetApp.getActiveSpreadsheet();
+  } catch (e) {}
+  if (!ss) {
+    ss = SpreadsheetApp.openById(spreadsheetId);
+  }
+  return ss;
+}
+
+function obterPlanilhaVotacaoCapas_(ss) {
+  let sheet = ss.getSheetByName("Votacao_Capas");
+  if (!sheet) {
+    sheet = ss.insertSheet("Votacao_Capas");
+    const headers = [
+      "ID Voto",
+      "Data/Hora",
+      "Etapa Concluida",
+      "Brinde Liberado",
+      "Capa 1",
+      "Capa 2",
+      "Capa 3",
+      "Todas as Capas",
+      "Miolo Preferido",
+      "Finalidade",
+      "Nome",
+      "WhatsApp",
+      "Sugestao"
+    ];
+    sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
+    sheet.getRange(1, 1, 1, headers.length)
+      .setFontWeight("bold")
+      .setBackground("#d2723c")
+      .setFontColor("#ffffff");
+    sheet.setFrozenRows(1);
+  }
+  return sheet;
+}
+
+function atualizarRankingCapas_(ss, sheetVotos) {
+  let sheetRank = ss.getSheetByName("Ranking_Capas");
+  if (!sheetRank) {
+    sheetRank = ss.insertSheet("Ranking_Capas");
+  }
+
+  const dados = sheetVotos.getDataRange().getValues();
+  const totalVotantes = Math.max(0, dados.length - 1);
+  const contagem = {};
+
+  for (let i = 1; i < dados.length; i++) {
+    const todasCapasStr = String(dados[i][7] || "").trim();
+    if (!todasCapasStr) continue;
+    const lista = todasCapasStr.split("|").map(s => s.trim()).filter(Boolean);
+    const unicas = {};
+    lista.forEach(nome => {
+      if (!unicas[nome]) {
+        unicas[nome] = true;
+        contagem[nome] = (contagem[nome] || 0) + 1;
+      }
+    });
+  }
+
+  const ordenado = Object.keys(contagem)
+    .map(nome => ({ nome: nome, votos: contagem[nome] }))
+    .sort((a, b) => b.votos - a.votos || a.nome.localeCompare(b.nome));
+
+  sheetRank.clearContents();
+  const headers = ["Posição", "Capa", "Votos", "% dos Votantes", "Total de Participantes"];
+  sheetRank.getRange(1, 1, 1, headers.length).setValues([headers]);
+  sheetRank.getRange(1, 1, 1, headers.length)
+    .setFontWeight("bold")
+    .setBackground("#3a1d16")
+    .setFontColor("#ffffff");
+  sheetRank.setFrozenRows(1);
+
+  if (ordenado.length > 0) {
+    const rows = ordenado.map((item, idx) => {
+      const pct = totalVotantes > 0 ? ((item.votos / totalVotantes) * 100).toFixed(1) + "%" : "0%";
+      return [idx + 1, item.nome, item.votos, pct, idx === 0 ? totalVotantes : ""];
+    });
+    sheetRank.getRange(2, 1, rows.length, headers.length).setValues(rows);
+  }
+}
+
+function salvarVotoCapas(data) {
+  const capas = Array.isArray(data.covers) ? data.covers.map(c => String(c || "").trim()).filter(Boolean) : [];
+  if (capas.length === 0) {
+    return { success: false, error: "Nenhuma capa selecionada." };
+  }
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    const ss = abrirSpreadsheetPrincipal_();
+    const sheet = obterPlanilhaVotacaoCapas_(ss);
+    const voteId = String(data.voteId || ("V-" + Date.now() + "-" + Math.floor(Math.random() * 1000)));
+    const now = Utilities.formatDate(new Date(), "America/Sao_Paulo", "dd/MM/yyyy HH:mm:ss");
+
+    sheet.appendRow([
+      voteId,
+      now,
+      "Etapa 1",
+      "+1 caderninho grátis",
+      capas[0] || "",
+      capas[1] || "",
+      capas[2] || "",
+      capas.join(" | "),
+      "",
+      "",
+      "",
+      "",
+      ""
+    ]);
+
+    atualizarRankingCapas_(ss, sheet);
+    return { success: true, voteId: voteId };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function atualizarVotoCapas(data) {
+  const voteId = String(data.voteId || "").trim();
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    const ss = abrirSpreadsheetPrincipal_();
+    const sheet = obterPlanilhaVotacaoCapas_(ss);
+    const values = sheet.getDataRange().getValues();
+    let targetRow = -1;
+
+    if (voteId) {
+      for (let i = values.length - 1; i >= 1; i--) {
+        if (String(values[i][0]).trim() === voteId) {
+          targetRow = i + 1;
+          break;
+        }
+      }
+    }
+
+    const miolo = String(data.interior || "").trim();
+    const finalidade = String(data.purpose || "").trim();
+    const nome = String(data.name || "").trim();
+    const whatsapp = String(data.whatsapp || "").trim();
+    const sugestao = String(data.notes || "").trim();
+
+    if (targetRow > 0) {
+      sheet.getRange(targetRow, 3, 1, 2).setValues([["Etapa 2 (Completa)", "+2 caderninhos grátis"]]);
+      sheet.getRange(targetRow, 9, 1, 5).setValues([[miolo, finalidade, nome, whatsapp, sugestao]]);
+      return { success: true, voteId: voteId, updated: true };
+    }
+
+    // Fallback: se não encontrou a linha da Etapa 1, grava tudo junto
+    const capas = Array.isArray(data.covers) ? data.covers.map(c => String(c || "").trim()).filter(Boolean) : [];
+    const newId = voteId || ("V-" + Date.now() + "-" + Math.floor(Math.random() * 1000));
+    const now = Utilities.formatDate(new Date(), "America/Sao_Paulo", "dd/MM/yyyy HH:mm:ss");
+    sheet.appendRow([
+      newId,
+      now,
+      "Etapa 2 (Completa)",
+      "+2 caderninhos grátis",
+      capas[0] || "",
+      capas[1] || "",
+      capas[2] || "",
+      capas.join(" | "),
+      miolo,
+      finalidade,
+      nome,
+      whatsapp,
+      sugestao
+    ]);
+    atualizarRankingCapas_(ss, sheet);
+    return { success: true, voteId: newId, updated: false };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
 
 
