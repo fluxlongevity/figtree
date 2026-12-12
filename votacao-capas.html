@@ -694,6 +694,132 @@
       color: #ffffff;
     }
 
+    /* ==================== GRADE DE MIOLOS COM FOTOS (ETAPA 2) ==================== */
+    .interiors-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .interior-card {
+      position: relative;
+      background: var(--paper-strong);
+      border: 2px solid var(--line);
+      border-radius: 13px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      cursor: pointer;
+      user-select: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease, opacity 0.15s ease;
+    }
+
+    .interior-card:active {
+      transform: scale(0.98);
+    }
+
+    .interior-card.selected {
+      border-color: var(--bg-hero);
+      background: #fffaf2;
+      box-shadow: 0 6px 16px rgba(210, 114, 60, 0.22);
+    }
+
+    .interiors-grid.is-any-selected .interior-card {
+      opacity: 0.55;
+    }
+
+    .interior-media {
+      position: relative;
+      aspect-ratio: 4 / 3;
+      background: var(--paper);
+      overflow: hidden;
+    }
+
+    .interior-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .interior-zoom-btn {
+      position: absolute;
+      top: 6px;
+      left: 6px;
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      background: rgba(255, 253, 247, 0.92);
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
+      z-index: 2;
+    }
+
+    .interior-check {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      background: rgba(255, 253, 247, 0.92);
+      border: 2px solid rgba(58, 29, 22, 0.24);
+      color: transparent;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 2;
+      pointer-events: none;
+      transition: all 0.15s ease;
+    }
+
+    .interior-card.selected .interior-check {
+      background: var(--bg-hero);
+      border-color: var(--bg-hero);
+      color: #ffffff;
+    }
+
+    .interior-info {
+      padding: 8px 9px 9px;
+      text-align: left;
+    }
+
+    .interior-name {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.25;
+      margin-bottom: 2px;
+    }
+
+    .interior-detail {
+      font-size: 11px;
+      line-height: 1.3;
+      color: var(--muted);
+    }
+
+    .any-interior-btn {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 12px;
+      border: 1.5px dashed rgba(82, 48, 30, 0.28);
+      background: var(--bg-cream);
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 700;
+      transition: all 0.15s ease;
+    }
+
+    .any-interior-btn.selected {
+      background: var(--accent-dark);
+      border-color: var(--accent-dark);
+      border-style: solid;
+      color: #ffffff;
+    }
+
     .inputs-row {
       display: grid;
       grid-template-columns: 1fr;
@@ -952,14 +1078,13 @@
 
         <form id="step2Form" novalidate>
           <div class="field-group">
-            <label class="field-label">1. Qual miolo você mais usa?</label>
-            <div class="chips-group" id="interiorChips" role="group" aria-label="Miolo preferido">
-              <button type="button" class="chip" data-value="Pautado">Pautado</button>
-              <button type="button" class="chip" data-value="Pontilhado">Pontilhado</button>
-              <button type="button" class="chip" data-value="Quadriculado">Quadriculado</button>
-              <button type="button" class="chip" data-value="Sem pauta (Liso)">Sem pauta (Liso)</button>
-              <button type="button" class="chip" data-value="Tanto faz">Tanto faz</button>
-            </div>
+            <label class="field-label">
+              1. Quais miolos você mais usa? <span class="field-optional">(pode escolher 1 ou mais)</span>
+            </label>
+            <div class="interiors-grid" id="interiorsGrid" role="group" aria-label="Miolos preferidos"></div>
+            <button type="button" class="any-interior-btn" id="anyInteriorBtn" aria-pressed="false">
+              Tanto faz o miolo
+            </button>
           </div>
 
           <div class="field-group">
@@ -1066,12 +1191,25 @@
     const CATALOG_CACHE_KEY = "figtree_catalogo_cache_v1";
     const MIN_COVERS = 3;
 
+    const DEFAULT_INTERIORS = [
+      { id: "miolo-pautado-simples", name: "Pautado simples", detail: "Linhas sem data e sem dias.", src: "assets/miolo-pautado-sem-data-dias.webp" },
+      { id: "miolo-pautado-com-data", name: "Pautado com data", detail: "Com dias da semana, quadrinhos e data.", src: "assets/miolo-pautado-com-data-dias-01.webp" },
+      { id: "miolo-sem-pauta-com-data", name: "Sem pauta com data", detail: "Sem linhas, com dias da semana e data.", src: "assets/miolo-liso-com-data-dias.webp" },
+      { id: "miolo-sem-pauta-liso", name: "Sem pauta liso", detail: "Páginas totalmente livres.", src: "assets/miolo-liso-sem-data-dias.webp" },
+      { id: "miolo-pontilhado-simples", name: "Pontilhado simples", detail: "Grade de pontos sem data.", src: "assets/miolo-pontilhado-sem-data.webp" },
+      { id: "miolo-pontilhado-com-data", name: "Pontilhado com data", detail: "Grade de pontos com dias da semana e data.", src: "assets/miolo-pontilhado-com-data.webp" },
+      { id: "miolo-quadriculado-simples", name: "Quadriculado simples", detail: "Grade quadriculada sem data.", src: "assets/miolo-quadriculado-sem-data.webp" },
+      { id: "miolo-quadriculado-com-data", name: "Quadriculado com data", detail: "Grade quadriculada com dias da semana e data.", src: "assets/miolo-quadriculado-com-data.webp" }
+    ];
+
     let covers = [];
+    let interiors = [...DEFAULT_INTERIORS];
     const selectedIds = new Set();
+    const selectedInteriors = new Set();
+    let isAnyInteriorSelected = false;
     let activeFilter = "all";
-    let zoomCoverId = null;
+    let zoomContext = null; // { type: "cover"|"interior", id: string }
     let currentVoteId = "";
-    let selectedInterior = "";
     let selectedPurpose = "";
 
     const heroPill = document.getElementById("heroPill");
@@ -1105,6 +1243,8 @@
     const backToReward1Btn = document.getElementById("backToReward1Btn");
     const step2Form = document.getElementById("step2Form");
     const submitStep2Btn = document.getElementById("submitStep2Btn");
+    const interiorsGrid = document.getElementById("interiorsGrid");
+    const anyInteriorBtn = document.getElementById("anyInteriorBtn");
     const toastEl = document.getElementById("toast");
 
     const zoomModal = document.getElementById("zoomModal");
@@ -1163,14 +1303,91 @@
         .map((c, idx) => {
           const images = getCoverImages(c);
           const primary = images[0] || c.thumbSrc || "";
+          // Usa thumbSrc otimizado do Cloudinary quando disponível; para capas locais
+          // (como Kraft 1 a 12), prioriza o mockup do caderninho (images[0], ex: capa-01n.webp)
+          const isCloudinaryThumb = typeof c.thumbSrc === "string" && c.thumbSrc.startsWith("https://res.cloudinary.com/");
+          const displayThumb = isCloudinaryThumb ? c.thumbSrc : (primary || c.thumbSrc || "");
           return {
             id: c.id || `cover-${idx + 1}`,
             name: c.name,
-            thumb: c.thumbSrc || primary,
-            images: images.length > 0 ? images : (primary ? [primary] : [])
+            thumb: displayThumb,
+            images: images.length > 0 ? images : (displayThumb ? [displayThumb] : [])
           };
         })
         .filter(c => c.thumb);
+    }
+
+    function normalizeInteriors(rawInteriors) {
+      if (!Array.isArray(rawInteriors) || rawInteriors.length === 0) return [...DEFAULT_INTERIORS];
+      const list = rawInteriors
+        .filter(i => i && i.name && i.src)
+        .map((i, idx) => ({
+          id: i.id || `miolo-${idx + 1}`,
+          name: i.name,
+          detail: i.detail || "",
+          src: String(i.src).split("|")[0].trim()
+        }));
+      return list.length > 0 ? list : [...DEFAULT_INTERIORS];
+    }
+
+    function renderInteriorsGrid() {
+      interiorsGrid.classList.toggle("is-any-selected", isAnyInteriorSelected);
+      anyInteriorBtn.classList.toggle("selected", isAnyInteriorSelected);
+      anyInteriorBtn.setAttribute("aria-pressed", String(isAnyInteriorSelected));
+      anyInteriorBtn.textContent = isAnyInteriorSelected
+        ? "✓ Tanto faz o miolo (selecionado)"
+        : "Tanto faz o miolo";
+
+      interiorsGrid.innerHTML = interiors.map(item => {
+        const isSelected = !isAnyInteriorSelected && selectedInteriors.has(item.name);
+        return `
+          <div class="interior-card ${isSelected ? "selected" : ""}" data-action="toggle-interior" data-name="${item.name}" data-id="${item.id}">
+            <div class="interior-media">
+              <img src="${item.src}" alt="${item.name}" loading="lazy" decoding="async" />
+              <button type="button" class="interior-zoom-btn" data-action="zoom-interior" data-id="${item.id}" aria-label="Ampliar ${item.name}" title="Ver detalhe do miolo">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="11" cy="11" r="7"></circle>
+                  <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                  <line x1="11" y1="8" x2="11" y2="14"></line>
+                  <line x1="8" y1="11" x2="14" y2="11"></line>
+                </svg>
+              </button>
+              <span class="interior-check" aria-hidden="true">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+              </span>
+            </div>
+            <div class="interior-info">
+              <div class="interior-name">${item.name}</div>
+              ${item.detail ? `<div class="interior-detail">${item.detail}</div>` : ""}
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function toggleInterior(name) {
+      if (isAnyInteriorSelected) {
+        isAnyInteriorSelected = false;
+      }
+      if (selectedInteriors.has(name)) {
+        selectedInteriors.delete(name);
+      } else {
+        selectedInteriors.add(name);
+      }
+      renderInteriorsGrid();
+      if (zoomContext && zoomContext.type === "interior") {
+        updateZoomModalButton();
+      }
+    }
+
+    function getSelectedInteriorsText() {
+      if (isAnyInteriorSelected) return "Tanto faz";
+      return interiors
+        .filter(i => selectedInteriors.has(i.name))
+        .map(i => i.name)
+        .join(", ");
     }
 
     function renderSkeleton(count = 12) {
@@ -1271,7 +1488,7 @@
       }
       renderGrid();
       updateCounters();
-      if (zoomCoverId === id) {
+      if (zoomContext && zoomContext.type === "cover" && zoomContext.id === id) {
         updateZoomModalButton();
       }
     }
@@ -1405,7 +1622,29 @@
       });
     }
 
-    bindChipGroup("interiorChips", (v) => { selectedInterior = v; });
+    interiorsGrid.addEventListener("click", (e) => {
+      const zoomBtn = e.target.closest('[data-action="zoom-interior"]');
+      if (zoomBtn) {
+        e.stopPropagation();
+        openInteriorZoomModal(zoomBtn.dataset.id);
+        return;
+      }
+      const card = e.target.closest('[data-action="toggle-interior"]');
+      if (card) {
+        toggleInterior(card.dataset.name);
+      }
+    });
+
+    anyInteriorBtn.addEventListener("click", () => {
+      if (isAnyInteriorSelected) {
+        isAnyInteriorSelected = false;
+      } else {
+        isAnyInteriorSelected = true;
+        selectedInteriors.clear();
+      }
+      renderInteriorsGrid();
+    });
+
     bindChipGroup("purposeChips", (v) => { selectedPurpose = v; });
 
     const whatsappInput = document.getElementById("voterWhatsapp");
@@ -1425,8 +1664,9 @@
       const nameVal = document.getElementById("voterName").value.trim();
       const whatsappVal = whatsappInput.value.trim();
       const notesVal = document.getElementById("voterNotes").value.trim();
+      const interiorsText = getSelectedInteriorsText();
 
-      if (!selectedInterior && !selectedPurpose && !nameVal && !whatsappVal) {
+      if (!interiorsText && !selectedPurpose && !nameVal && !whatsappVal) {
         showToast("Responda pelo menos uma perguntinha acima");
         return;
       }
@@ -1436,7 +1676,7 @@
 
       const chosen = getChosenCovers();
       const extra = {
-        interior: selectedInterior,
+        interior: interiorsText,
         purpose: selectedPurpose,
         name: nameVal,
         whatsapp: whatsappVal,
@@ -1475,7 +1715,7 @@
     function openZoomModal(id) {
       const cover = covers.find(c => c.id === id);
       if (!cover) return;
-      zoomCoverId = id;
+      zoomContext = { type: "cover", id: cover.id };
       zoomModalTitle.textContent = cover.name;
       zoomModalImg.src = cover.images[0] || cover.thumb;
       zoomModalImg.alt = cover.name;
@@ -1496,6 +1736,19 @@
       zoomModal.classList.add("open");
     }
 
+    function openInteriorZoomModal(id) {
+      const item = interiors.find(i => i.id === id);
+      if (!item) return;
+      zoomContext = { type: "interior", id: item.id, name: item.name };
+      zoomModalTitle.textContent = item.name;
+      zoomModalImg.src = item.src;
+      zoomModalImg.alt = item.name;
+      zoomAngleTabs.innerHTML = "";
+      zoomAngleTabs.style.display = "none";
+      updateZoomModalButton();
+      zoomModal.classList.add("open");
+    }
+
     zoomAngleTabs.addEventListener("click", (e) => {
       const btn = e.target.closest(".angle-tab");
       if (!btn) return;
@@ -1504,20 +1757,34 @@
     });
 
     function updateZoomModalButton() {
-      const isSelected = selectedIds.has(zoomCoverId);
-      zoomModalSelectBtn.classList.toggle("is-selected", isSelected);
-      zoomModalSelectBtn.textContent = isSelected
-        ? "✓ Capa escolhida (toque para remover)"
-        : "Escolher esta capa";
+      if (!zoomContext) return;
+      if (zoomContext.type === "cover") {
+        const isSelected = selectedIds.has(zoomContext.id);
+        zoomModalSelectBtn.classList.toggle("is-selected", isSelected);
+        zoomModalSelectBtn.textContent = isSelected
+          ? "✓ Capa escolhida (toque para remover)"
+          : "Escolher esta capa";
+      } else {
+        const isSelected = !isAnyInteriorSelected && selectedInteriors.has(zoomContext.name);
+        zoomModalSelectBtn.classList.toggle("is-selected", isSelected);
+        zoomModalSelectBtn.textContent = isSelected
+          ? "✓ Miolo escolhido (toque para remover)"
+          : "Escolher este miolo";
+      }
     }
 
     function closeZoomModal() {
       zoomModal.classList.remove("open");
-      zoomCoverId = null;
+      zoomContext = null;
     }
 
     zoomModalSelectBtn.addEventListener("click", () => {
-      if (zoomCoverId) toggleCover(zoomCoverId);
+      if (!zoomContext) return;
+      if (zoomContext.type === "cover") {
+        toggleCover(zoomContext.id);
+      } else {
+        toggleInterior(zoomContext.name);
+      }
     });
     closeZoomBtn.addEventListener("click", closeZoomModal);
     zoomModal.addEventListener("click", (e) => {
@@ -1527,8 +1794,12 @@
     // ==================== CATÁLOGO DINÂMICO ====================
     let lastSig = "";
 
-    function applyCatalog(rawCovers) {
-      const normalized = normalizeCovers(rawCovers);
+    function applyCatalog(rawCovers, rawInteriors) {
+      if (Array.isArray(rawInteriors) && rawInteriors.length > 0) {
+        interiors = normalizeInteriors(rawInteriors);
+        renderInteriorsGrid();
+      }
+      const normalized = normalizeCovers(rawCovers || []);
       if (normalized.length === 0) return false;
       const sig = JSON.stringify(normalized);
       if (sig === lastSig) return true;
@@ -1545,7 +1816,7 @@
         if (!raw) return false;
         const cached = JSON.parse(raw);
         if (cached && Array.isArray(cached.covers) && cached.covers.length > 0) {
-          return applyCatalog(cached.covers);
+          return applyCatalog(cached.covers, cached.interiors);
         }
       } catch (_) {}
       return false;
@@ -1569,7 +1840,7 @@
             savedAt: Date.now()
           }));
         } catch (_) {}
-        applyCatalog(data.covers);
+        applyCatalog(data.covers, data.interiors);
       } catch (err) {
         console.error("Erro ao carregar catálogo atualizado:", err);
         if (covers.length === 0) {
@@ -1578,6 +1849,7 @@
       }
     }
 
+    renderInteriorsGrid();
     if (!loadFromCache()) {
       renderSkeleton(12);
     }
