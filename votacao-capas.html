@@ -937,6 +937,29 @@
       box-shadow: 0 0 0 3px rgba(210, 114, 60, 0.15);
     }
 
+    .text-input.input-invalid {
+      border-color: #c62828;
+      background-color: #fff5f5;
+      box-shadow: 0 0 0 3px rgba(198, 40, 40, 0.12);
+    }
+
+    .text-input.input-valid {
+      border-color: var(--sage-dark);
+    }
+
+    .field-error {
+      display: none;
+      margin-top: 5px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #c62828;
+      line-height: 1.3;
+    }
+
+    .field-error.visible {
+      display: block;
+    }
+
     .textarea-input {
       resize: vertical;
       min-height: 74px;
@@ -1130,16 +1153,19 @@
           <div class="field-group">
             <label class="field-label" for="voterName">Nome</label>
             <input type="text" class="text-input" id="voterName" placeholder="Seu nome completo" autocomplete="name" required />
+            <span class="field-error" id="nameError" role="alert"></span>
           </div>
 
           <div class="field-group">
             <label class="field-label" for="voterWhatsapp">Seu WhatsApp</label>
             <input type="tel" class="text-input" id="voterWhatsapp" placeholder="(DDD) 9XXXX-XXXX" autocomplete="tel" inputmode="numeric" required />
+            <span class="field-error" id="whatsappError" role="alert"></span>
           </div>
 
           <div class="field-group">
             <label class="field-label" for="voterCpf">CPF</label>
             <input type="text" class="text-input" id="voterCpf" placeholder="000.000.000-00" inputmode="numeric" maxlength="14" required />
+            <span class="field-error" id="cpfError" role="alert"></span>
           </div>
 
           <div class="btn-stack">
@@ -1345,7 +1371,23 @@
     const voterNameInput = document.getElementById("voterName");
     const voterWhatsappInput = document.getElementById("voterWhatsapp");
     const voterCpfInput = document.getElementById("voterCpf");
+    const nameErrorEl = document.getElementById("nameError");
+    const whatsappErrorEl = document.getElementById("whatsappError");
+    const cpfErrorEl = document.getElementById("cpfError");
     let savedVoterData = { name: "", whatsapp: "", cpf: "" };
+
+    function setFieldError(inputEl, errorEl, message) {
+      if (message) {
+        inputEl.classList.add("input-invalid");
+        inputEl.classList.remove("input-valid");
+        errorEl.textContent = message;
+        errorEl.classList.add("visible");
+      } else {
+        inputEl.classList.remove("input-invalid");
+        errorEl.textContent = "";
+        errorEl.classList.remove("visible");
+      }
+    }
 
     const coversGrid = document.getElementById("coversGrid");
     const totalCoversCount = document.getElementById("totalCoversCount");
@@ -1711,6 +1753,12 @@
       return d2 === parseInt(digits[10], 10);
     }
 
+    voterNameInput.addEventListener("input", () => {
+      if (voterNameInput.value.trim().length >= 2) {
+        setFieldError(voterNameInput, nameErrorEl, "");
+      }
+    });
+
     voterWhatsappInput.addEventListener("input", () => {
       const d = voterWhatsappInput.value.replace(/\D/g, "").slice(0, 11);
       if (d.length > 6) {
@@ -1720,7 +1768,30 @@
       } else {
         voterWhatsappInput.value = d;
       }
+      if (d.length >= 10) {
+        setFieldError(voterWhatsappInput, whatsappErrorEl, "");
+      }
     });
+
+    function validateCpfInline() {
+      const d = voterCpfInput.value.replace(/\D/g, "");
+      if (d.length === 0) {
+        setFieldError(voterCpfInput, cpfErrorEl, "");
+        voterCpfInput.classList.remove("input-valid");
+        return false;
+      }
+      if (d.length < 11) {
+        setFieldError(voterCpfInput, cpfErrorEl, "CPF incompleto. Digite os 11 números.");
+        return false;
+      }
+      if (!isValidCpf(d)) {
+        setFieldError(voterCpfInput, cpfErrorEl, "CPF inválido. Verifique os números digitados.");
+        return false;
+      }
+      setFieldError(voterCpfInput, cpfErrorEl, "");
+      voterCpfInput.classList.add("input-valid");
+      return true;
+    }
 
     voterCpfInput.addEventListener("input", () => {
       const d = voterCpfInput.value.replace(/\D/g, "").slice(0, 11);
@@ -1733,6 +1804,16 @@
       } else {
         voterCpfInput.value = d;
       }
+      if (d.length === 11) {
+        validateCpfInline();
+      } else {
+        setFieldError(voterCpfInput, cpfErrorEl, "");
+        voterCpfInput.classList.remove("input-valid");
+      }
+    });
+
+    voterCpfInput.addEventListener("blur", () => {
+      if (voterCpfInput.value.trim()) validateCpfInline();
     });
 
     confirmStep1Btn.addEventListener("click", () => {
@@ -1760,19 +1841,36 @@
       const whatsappDigits = whatsappVal.replace(/\D/g, "");
       const cpfVal = voterCpfInput.value.trim();
 
+      let firstInvalid = null;
+
       if (nameVal.length < 2) {
-        showToast("Informe seu nome");
-        voterNameInput.focus();
-        return;
+        setFieldError(voterNameInput, nameErrorEl, "Informe seu nome completo.");
+        firstInvalid = firstInvalid || voterNameInput;
+      } else {
+        setFieldError(voterNameInput, nameErrorEl, "");
       }
+
       if (whatsappDigits.length < 10) {
-        showToast("Informe um WhatsApp válido com DDD");
-        voterWhatsappInput.focus();
-        return;
+        setFieldError(voterWhatsappInput, whatsappErrorEl, "Informe um WhatsApp válido com DDD.");
+        firstInvalid = firstInvalid || voterWhatsappInput;
+      } else {
+        setFieldError(voterWhatsappInput, whatsappErrorEl, "");
       }
+
       if (!isValidCpf(cpfVal)) {
-        showToast("Informe um CPF válido");
-        voterCpfInput.focus();
+        const msg = cpfVal.replace(/\D/g, "").length < 11
+          ? "CPF incompleto. Digite os 11 números."
+          : "CPF inválido. Verifique os números digitados.";
+        setFieldError(voterCpfInput, cpfErrorEl, msg);
+        firstInvalid = firstInvalid || voterCpfInput;
+      } else {
+        setFieldError(voterCpfInput, cpfErrorEl, "");
+      }
+
+      if (firstInvalid) {
+        showToast("Verifique os campos destacados em vermelho");
+        firstInvalid.focus();
+        firstInvalid.scrollIntoView({ behavior: "smooth", block: "center" });
         return;
       }
 
