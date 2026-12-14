@@ -4503,11 +4503,35 @@ function recalcularRankingCapas() {
   try {
     const ss = abrirSpreadsheetPrincipal_();
     const sheet = obterPlanilhaVotacaoCapas_(ss);
+    const corrigidos = corrigirBrindesVotacaoCapas_(sheet);
     const resumo = atualizarRankingCapas_(ss, sheet);
-    return { success: true, ...resumo };
+    return { success: true, brindesCorrigidos: corrigidos, ...resumo };
   } finally {
     lock.releaseLock();
   }
+}
+
+function corrigirBrindesVotacaoCapas_(sheetVotos) {
+  const lastRow = sheetVotos.getLastRow();
+  if (lastRow < 2) return 0;
+  const etapas = sheetVotos.getRange(2, 3, lastRow - 1, 1).getDisplayValues();
+  const brindesDisplay = sheetVotos.getRange(2, 4, lastRow - 1, 1).getDisplayValues();
+  const brindesFormulas = sheetVotos.getRange(2, 4, lastRow - 1, 1).getFormulas();
+  let corrigidos = 0;
+
+  for (let i = 0; i < etapas.length; i++) {
+    const etapa = String(etapas[i][0] || "").trim();
+    const disp = String(brindesDisplay[i][0] || "").trim();
+    const form = String(brindesFormulas[i][0] || "").trim();
+    if (disp === "#ERROR!" || form.startsWith("=") || disp.startsWith("+")) {
+      const novoValor = etapa.indexOf("Etapa 2") !== -1
+        ? "2 caderninhos grátis"
+        : "1 caderninho grátis";
+      sheetVotos.getRange(i + 2, 4).setValue(novoValor);
+      corrigidos++;
+    }
+  }
+  return corrigidos;
 }
 
 function gerarIdCatalogoPadronizado_(tipo, nome, tsSeed) {
@@ -4682,7 +4706,7 @@ function salvarVotoCapas(data) {
       voteId,
       now,
       "Etapa 1",
-      "+1 caderninho grátis",
+      "1 caderninho grátis",
       capas[0] || resolvedIds[0] || "",
       capas[1] || resolvedIds[1] || "",
       capas[2] || resolvedIds[2] || "",
@@ -4728,7 +4752,7 @@ function atualizarVotoCapas(data) {
     const sugestao = String(data.notes || "").trim();
 
     if (targetRow > 0) {
-      sheet.getRange(targetRow, 3, 1, 2).setValues([["Etapa 2 (Completa)", "+2 caderninhos grátis"]]);
+      sheet.getRange(targetRow, 3, 1, 2).setValues([["Etapa 2 (Completa)", "2 caderninhos grátis"]]);
       sheet.getRange(targetRow, 9, 1, 5).setValues([[miolo, finalidade, nome, whatsapp, sugestao]]);
       return { success: true, voteId: voteId, updated: true };
     }
@@ -4747,7 +4771,7 @@ function atualizarVotoCapas(data) {
       newId,
       now,
       "Etapa 2 (Completa)",
-      "+2 caderninhos grátis",
+      "2 caderninhos grátis",
       capas[0] || resolvedIds[0] || "",
       capas[1] || resolvedIds[1] || "",
       capas[2] || resolvedIds[2] || "",
