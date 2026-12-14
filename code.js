@@ -4779,6 +4779,13 @@ function padronizarIdsCatalogo() {
   }
 }
 
+function escaparHtmlTelegram_(texto) {
+  return String(texto || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
 function salvarVotoCapas(data) {
   const capas = Array.isArray(data.covers) ? data.covers.map(c => String(c || "").trim()).filter(Boolean) : [];
   const coverIds = Array.isArray(data.coverIds) ? data.coverIds.map(c => String(c || "").trim()).filter(Boolean) : [];
@@ -4818,7 +4825,23 @@ function salvarVotoCapas(data) {
       cpf
     ]);
 
-    atualizarRankingCapas_(ss, sheet);
+    const resumoRank = atualizarRankingCapas_(ss, sheet);
+
+    try {
+      const tituloTg = "🗳️ Novo Voto de Capas (Etapa 1)";
+      const linhasTg = [
+        "• <b>Nome:</b> " + escaparHtmlTelegram_(nome || "Não informado"),
+        "• <b>WhatsApp:</b> " + escaparHtmlTelegram_(whatsapp || "Não informado"),
+        "• <b>CPF:</b> " + escaparHtmlTelegram_(cpf || "Não informado"),
+        "• <b>Brinde:</b> 1 caderninho grátis",
+        "• <b>Capas (" + resolvedIds.length + "):</b> " + escaparHtmlTelegram_(resolvedIds.join(", ")),
+        "• <b>Total de votantes:</b> " + (resumoRank ? resumoRank.totalVotantes : "-")
+      ];
+      enviarNotificacaoTelegram(tituloTg, linhasTg.join("\n"));
+    } catch (errTg) {
+      Logger.log("Erro ao enviar notificação Telegram de voto Etapa 1: " + errTg.message);
+    }
+
     return { success: true, voteId: voteId };
   } finally {
     lock.releaseLock();
@@ -4859,6 +4882,24 @@ function atualizarVotoCapas(data) {
 
       sheet.getRange(targetRow, 3, 1, 2).setValues([["Etapa 2 (Completa)", "2 caderninhos grátis"]]);
       sheet.getRange(targetRow, 9, 1, 6).setValues([[miolo, finalidade, finalNome, finalWhatsapp, sugestao, finalCpf]]);
+
+      try {
+        const tituloTg2 = "🏆 Voto Completo — Brinde Dobrado (Etapa 2)";
+        const linhasTg2 = [
+          "• <b>Nome:</b> " + escaparHtmlTelegram_(finalNome || "Não informado"),
+          "• <b>WhatsApp:</b> " + escaparHtmlTelegram_(finalWhatsapp || "Não informado"),
+          "• <b>Brinde:</b> 2 caderninhos grátis",
+          "• <b>Miolo:</b> " + escaparHtmlTelegram_(miolo || "Não informado"),
+          "• <b>Finalidade:</b> " + escaparHtmlTelegram_(finalidade || "Não informada")
+        ];
+        if (sugestao) {
+          linhasTg2.push("• <b>Sugestão:</b> " + escaparHtmlTelegram_(sugestao));
+        }
+        enviarNotificacaoTelegram(tituloTg2, linhasTg2.join("\n"));
+      } catch (errTg2) {
+        Logger.log("Erro ao enviar notificação Telegram de voto Etapa 2: " + errTg2.message);
+      }
+
       return { success: true, voteId: voteId, updated: true };
     }
 
