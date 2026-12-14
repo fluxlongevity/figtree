@@ -76,6 +76,7 @@ function doPost(e) {
       "salvar_voto_capas",
       "atualizar_voto_capas",
       "recalcular_ranking_capas",
+      "padronizar_ids_catalogo",
       "login_admin"
     ];
 
@@ -380,6 +381,12 @@ function doPost(e) {
 
     if (action === "recalcular_ranking_capas") {
       const response = recalcularRankingCapas();
+      return ContentService.createTextOutput(JSON.stringify(response))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+
+    if (action === "padronizar_ids_catalogo") {
+      const response = padronizarIdsCatalogo();
       return ContentService.createTextOutput(JSON.stringify(response))
         .setMimeType(ContentService.MimeType.JSON);
     }
@@ -4265,8 +4272,7 @@ function salvarItemCatalogo(itemData) {
 
   let itemId = String(itemData.id || "").trim();
   if (!itemId) {
-    const slug = nome.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-    itemId = `${tipo}-${slug || "item"}-${Date.now().toString(36)}`;
+    itemId = gerarIdCatalogoPadronizado_(tipo, nome, Date.now());
   }
 
   const rowValues = headers.map(h => {
@@ -4499,6 +4505,154 @@ function recalcularRankingCapas() {
     const sheet = obterPlanilhaVotacaoCapas_(ss);
     const resumo = atualizarRankingCapas_(ss, sheet);
     return { success: true, ...resumo };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function gerarIdCatalogoPadronizado_(tipo, nome, tsSeed) {
+  const slugFull = String(nome || "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+
+  if (tipo === "miolo") {
+    const cleanMiolo = slugFull.replace(/^miolo-/, "");
+    return `miolo-${cleanMiolo || "item"}`;
+  }
+
+  // Exceção explícita: Capa Lisa / Capa Kraft Lisa permanece "capa-lisa"
+  if (/(^|-)lisa($|-)/.test(slugFull) && !/\d/.test(slugFull)) {
+    return "capa-lisa";
+  }
+
+  const ts = Number(tsSeed || Date.now()).toString(36);
+  const isKraft = /(^|-)kraft($|-)/.test(slugFull);
+  const numMatch = slugFull.match(/(\d+)/);
+
+  if (isKraft) {
+    if (numMatch) {
+      const nnn = String(parseInt(numMatch[1], 10)).padStart(3, "0");
+      return `capa-kraft-${nnn}-${ts}`;
+    }
+    const cleanKraft = slugFull.replace(/^capa-/, "").replace(/^kraft-/, "");
+    return `capa-kraft-${cleanKraft || "item"}-${ts}`;
+  }
+
+  if (numMatch) {
+    const nnn = String(parseInt(numMatch[1], 10)).padStart(3, "0");
+    return `capa-${nnn}-${ts}`;
+  }
+
+  const cleanSlug = slugFull.replace(/^capa-/, "");
+  return `capa-${cleanSlug || "item"}-${ts}`;
+}
+
+function padronizarIdsCatalogo() {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const ss = abrirSpreadsheetPrincipal_();
+    const sheetCat = obterPlanilhaCatalogo(ss);
+    const data = sheetCat.getDataRange().getValues();
+    if (data.length < 2) {
+      return { success: true, alterados: 0, mantidos: 0, detalhes: [] };
+    }
+
+    const headers = data[0];
+    const idIdx = headers.indexOf("ID");
+    const tipoIdx = headers.indexOf("Tipo");
+    const nomeIdx = headers.indexOf("Nome");
+    if (idIdx === -1 || nomeIdx === -1) {
+      return { success: false, error: "Colunas ID/Nome não encontradas na aba Catalogo." };
+    }
+
+    const regexNormal = /^capa-\d{3}-[a-z0-9]+$/;
+    const regexKraft = /^capa-kraft-\d{3}-[a-z0-9]+$/;
+    const oldToNew = {};
+    const detalhes = [];
+    let mantidos = 0;
+    const baseTs = Date.now();
+    let seq = 0;
+
+    for (let i = 1; i < data.length; i++) {
+      const tipo = tipoIdx !== -1 ? String(data[i][tipoIdx] || "").trim().toLowerCase() : "capa";
+      if (tipo !== "capa") continue;
+
+      const oldId = String(data[i][idIdx] || "").trim();
+      const nome = String(data[i][nomeIdx] || "").trim();
+      const nomeNorm = nome.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
+      // Exceção: capa-lisa
+      if (oldId === "capa-lisa" || (/\blisa\b/.test(nomeNorm) && !/\d/.test(nomeNorm))) {
+        if (oldId !== "capa-lisa") {
+          sheetCat.getRange(i + 1, idIdx + 1).setValue("capa-lisa");
+          oldToNew[oldId] = "capa-lisa";
+          detalhes.push({ nome: nome, de: oldId, para: "capa-lisa" });
+        } else {
+          mantidos++;
+        }
+        continue;
+      }
+
+      const isKraft = /\bkraft\b/.test(nomeNorm);
+      const jaPadronizado = isKraft ? regexKraft.test(oldId) : regexNormal.test(oldId);
+      if (jaPadronizado) {
+        mantidos++;
+        continue;
+      }
+
+      seq++;
+      const newId = gerarIdCatalogoPadronizado_("capa", nome || oldId, baseTs + seq);
+      sheetCat.getRange(i + 1, idIdx + 1).setValue(newId);
+      if (oldId) oldToNew[oldId] = newId;
+      detalhes.push({ nome: nome, de: oldId, para: newId });
+    }
+
+    // Atualiza referências antigas na coluna "IDs das Capas" de Votacao_Capas
+    let votosAtualizados = 0;
+    const sheetVotos = ss.getSheetByName("Votacao_Capas");
+    if (sheetVotos && Object.keys(oldToNew).length > 0) {
+      const votosData = sheetVotos.getDataRange().getValues();
+      const vHeaders = votosData.length > 0 ? votosData[0] : [];
+      const idsColIdx = vHeaders.indexOf("IDs das Capas");
+      if (idsColIdx !== -1) {
+        for (let r = 1; r < votosData.length; r++) {
+          const raw = String(votosData[r][idsColIdx] || "").trim();
+          if (!raw) continue;
+          const parts = raw.split("|").map(s => s.trim()).filter(Boolean);
+          let changed = false;
+          const updatedParts = parts.map(p => {
+            if (oldToNew[p]) {
+              changed = true;
+              return oldToNew[p];
+            }
+            return p;
+          });
+          if (changed) {
+            sheetVotos.getRange(r + 1, idsColIdx + 1).setValue(updatedParts.join(" | "));
+            votosAtualizados++;
+          }
+        }
+      }
+    }
+
+    // Recalcula Ranking_Capas com os novos IDs padronizados
+    let rankingResumo = null;
+    if (sheetVotos) {
+      rankingResumo = atualizarRankingCapas_(ss, sheetVotos);
+    }
+
+    return {
+      success: true,
+      alterados: detalhes.length,
+      mantidos: mantidos,
+      votosAtualizados: votosAtualizados,
+      ranking: rankingResumo,
+      detalhes: detalhes
+    };
   } finally {
     lock.releaseLock();
   }
