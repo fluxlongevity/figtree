@@ -4501,6 +4501,7 @@ function atualizarRankingCapas_(ss, sheetVotos) {
   const idsColIdx = headersVotos.indexOf("IDs das Capas");
   const totalVotantes = Math.max(0, dados.length - 1);
   const contagem = {};
+  let linhasCapasAtualizadas = 0;
 
   for (let i = 1; i < dados.length; i++) {
     const idsStr = idsColIdx !== -1 ? String(dados[i][idsColIdx] || "").trim() : "";
@@ -4524,12 +4525,27 @@ function atualizarRankingCapas_(ss, sheetVotos) {
       }
     });
 
-    // Backfill da coluna "IDs das Capas" em linhas antigas que estavam vazias ou com IDs legados
-    if (idsColIdx !== -1 && resolvedRowIds.length > 0) {
-      const novoIdsStr = resolvedRowIds.join(" | ");
-      if (idsStr !== novoIdsStr) {
-        sheetVotos.getRange(i + 1, idsColIdx + 1).setValue(novoIdsStr);
+    // Sincroniza Capa 1, Capa 2, Capa 3, Todas as Capas e IDs das Capas com os IDs oficiais
+    if (resolvedRowIds.length > 0) {
+      const novoC1 = resolvedRowIds[0] || "";
+      const novoC2 = resolvedRowIds[1] || "";
+      const novoC3 = resolvedRowIds[2] || "";
+      const novoTodas = resolvedRowIds.join(" | ");
+
+      const atualC1 = String(dados[i][4] || "").trim();
+      const atualC2 = String(dados[i][5] || "").trim();
+      const atualC3 = String(dados[i][6] || "").trim();
+
+      let rowChanged = false;
+      if (atualC1 !== novoC1 || atualC2 !== novoC2 || atualC3 !== novoC3 || todasCapasStr !== novoTodas) {
+        sheetVotos.getRange(i + 1, 5, 1, 4).setValues([[novoC1, novoC2, novoC3, novoTodas]]);
+        rowChanged = true;
       }
+      if (idsColIdx !== -1 && idsStr !== novoTodas) {
+        sheetVotos.getRange(i + 1, idsColIdx + 1).setValue(novoTodas);
+        rowChanged = true;
+      }
+      if (rowChanged) linhasCapasAtualizadas++;
     }
   }
 
@@ -4558,6 +4574,7 @@ function atualizarRankingCapas_(ss, sheetVotos) {
   return {
     totalVotantes: totalVotantes,
     totalCapasNoRanking: ordenado.length,
+    linhasCapasAtualizadas: linhasCapasAtualizadas,
     naoMapeados: naoMapeados,
     top5: ordenado.slice(0, 5)
   };
@@ -4761,9 +4778,8 @@ function salvarVotoCapas(data) {
     const ss = abrirSpreadsheetPrincipal_();
     const sheet = obterPlanilhaVotacaoCapas_(ss);
     const mapaCatalogo = obterMapaCatalogoCapas_(ss);
-    const resolvedIds = coverIds.length > 0
-      ? coverIds
-      : capas.map(nome => mapaCatalogo.nomeParaId[nome.toLowerCase()] || nome);
+    const sourceList = coverIds.length > 0 ? coverIds : capas;
+    const resolvedIds = sourceList.map(item => resolverIdCapa_(item, mapaCatalogo)).filter(Boolean);
 
     const voteId = String(data.voteId || ("V-" + Date.now() + "-" + Math.floor(Math.random() * 1000)));
     const now = Utilities.formatDate(new Date(), "America/Sao_Paulo", "dd/MM/yyyy HH:mm:ss");
@@ -4773,10 +4789,10 @@ function salvarVotoCapas(data) {
       now,
       "Etapa 1",
       "1 caderninho grátis",
-      capas[0] || resolvedIds[0] || "",
-      capas[1] || resolvedIds[1] || "",
-      capas[2] || resolvedIds[2] || "",
-      (capas.length > 0 ? capas : resolvedIds).join(" | "),
+      resolvedIds[0] || "",
+      resolvedIds[1] || "",
+      resolvedIds[2] || "",
+      resolvedIds.join(" | "),
       "",
       "",
       "",
@@ -4827,9 +4843,8 @@ function atualizarVotoCapas(data) {
     const capas = Array.isArray(data.covers) ? data.covers.map(c => String(c || "").trim()).filter(Boolean) : [];
     const coverIds = Array.isArray(data.coverIds) ? data.coverIds.map(c => String(c || "").trim()).filter(Boolean) : [];
     const mapaCatalogo = obterMapaCatalogoCapas_(ss);
-    const resolvedIds = coverIds.length > 0
-      ? coverIds
-      : capas.map(nome => mapaCatalogo.nomeParaId[nome.toLowerCase()] || nome);
+    const sourceList = coverIds.length > 0 ? coverIds : capas;
+    const resolvedIds = sourceList.map(item => resolverIdCapa_(item, mapaCatalogo)).filter(Boolean);
 
     const newId = voteId || ("V-" + Date.now() + "-" + Math.floor(Math.random() * 1000));
     const now = Utilities.formatDate(new Date(), "America/Sao_Paulo", "dd/MM/yyyy HH:mm:ss");
@@ -4838,10 +4853,10 @@ function atualizarVotoCapas(data) {
       now,
       "Etapa 2 (Completa)",
       "2 caderninhos grátis",
-      capas[0] || resolvedIds[0] || "",
-      capas[1] || resolvedIds[1] || "",
-      capas[2] || resolvedIds[2] || "",
-      (capas.length > 0 ? capas : resolvedIds).join(" | "),
+      resolvedIds[0] || "",
+      resolvedIds[1] || "",
+      resolvedIds[2] || "",
+      resolvedIds.join(" | "),
       miolo,
       finalidade,
       nome,
