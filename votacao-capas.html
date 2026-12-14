@@ -148,6 +148,82 @@
       font-size: 13px;
     }
 
+    /* Layout equilibrado para telas de recompensa (Etapa 1 e Final) sem scroll no mobile */
+    #reward1Panel .stage-card,
+    #reward2Panel .stage-card {
+      margin-top: 4px;
+      padding: 16px 15px;
+    }
+
+    #reward1Panel .reward-banner,
+    #reward2Panel .reward-banner {
+      padding: 9px 12px;
+      font-size: 13px;
+      margin-bottom: 10px;
+    }
+
+    #reward1Panel .stage-title,
+    #reward2Panel .stage-title {
+      font-size: 27px;
+      margin-bottom: 10px;
+    }
+
+    #reward1Panel .chosen-thumbs,
+    #reward2Panel .chosen-thumbs {
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    #reward1Panel .chosen-thumb,
+    #reward2Panel .chosen-thumb {
+      width: 66px;
+      border-radius: 10px;
+    }
+
+    #reward1Panel .chosen-thumb span,
+    #reward2Panel .chosen-thumb span {
+      font-size: 11px;
+      padding: 3px 2px;
+    }
+
+    #reward1Panel .bonus-box {
+      padding: 14px 14px;
+      margin-bottom: 12px;
+      border-radius: 16px;
+    }
+
+    #reward1Panel .bonus-tag {
+      margin-bottom: 6px;
+    }
+
+    #reward1Panel .bonus-title {
+      font-size: 23px;
+      margin-bottom: 4px;
+    }
+
+    #reward1Panel .bonus-text {
+      font-size: 13px;
+      line-height: 1.4;
+      margin-bottom: 12px;
+    }
+
+    #reward1Panel .btn-stack,
+    #reward2Panel .btn-stack {
+      gap: 8px;
+    }
+
+    #reward1Panel .btn-primary,
+    #reward1Panel .btn-whatsapp,
+    #reward2Panel .btn-whatsapp {
+      padding: 13px 16px;
+      font-size: 14.5px;
+    }
+
+    #reward1Panel .btn-ghost {
+      padding: 4px;
+      font-size: 13px;
+    }
+
     img {
       display: block;
       max-width: 100%;
@@ -1187,9 +1263,6 @@
           🎉 Brinde garantido: +1 caderninho grátis na sua compra!
         </div>
         <h2 class="stage-title">Voto registrado!</h2>
-        <p class="stage-desc">
-          Obrigado por votar! Suas capas favoritas já entraram no nosso ranking oficial:
-        </p>
 
         <div class="chosen-thumbs" id="chosenThumbs1"></div>
 
@@ -1197,7 +1270,7 @@
           <span class="bonus-tag">Bônus rápido • 15 segundos</span>
           <h3 class="bonus-title">Quer ganhar +1 caderninho extra?</h3>
           <p class="bonus-text">
-            Responda só mais <strong>2 perguntinhas rápidas</strong> (miolo e uso) e passe de 1 para <strong>2 caderninhos de brinde</strong> na sua compra!
+            Responda só <strong>2 perguntinhas rápidas</strong> e passe para <strong>2 caderninhos de brinde</strong>!
           </p>
           <button type="button" class="btn-primary" id="goToStep2Btn">
             Sim! Quero ganhar +1 caderninho extra →
@@ -1433,7 +1506,7 @@
     function showPanel(panelName) {
       [step1Panel, step1DataPanel, reward1Panel, step2Panel, reward2Panel].forEach(p => p.classList.remove("active"));
       document.body.classList.toggle("no-sticky-bar", panelName !== "step1");
-      document.body.classList.toggle("compact-hero", panelName === "step1Data");
+      document.body.classList.toggle("compact-hero", panelName === "step1Data" || panelName === "reward1" || panelName === "reward2");
       if (panelName === "step1") {
         step1Panel.classList.add("active");
         stickyBar.classList.remove("hidden");
