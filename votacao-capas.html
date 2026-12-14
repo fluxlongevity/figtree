@@ -67,6 +67,93 @@
       padding-bottom: 108px;
     }
 
+    body.no-sticky-bar {
+      padding-bottom: 20px;
+    }
+
+    body.compact-hero .hero {
+      padding: 10px 14px 12px;
+      border-bottom-left-radius: 16px;
+      border-bottom-right-radius: 16px;
+    }
+
+    body.compact-hero .topbar {
+      margin-bottom: 0;
+    }
+
+    body.compact-hero .hero-title,
+    body.compact-hero .hero-subtitle {
+      display: none;
+    }
+
+    /* Layout compacto para caber todo o formulário + botão na 1ª dobra do mobile */
+    #step1DataPanel .stage-card {
+      margin-top: 2px;
+      padding: 16px 14px;
+    }
+
+    #step1DataPanel .reward-banner {
+      padding: 8px 12px;
+      font-size: 12.5px;
+      margin-bottom: 10px;
+    }
+
+    #step1DataPanel .stage-title {
+      font-size: 24px;
+      margin-bottom: 4px;
+    }
+
+    #step1DataPanel .stage-desc {
+      font-size: 12.5px;
+      line-height: 1.35;
+      margin-bottom: 10px;
+    }
+
+    #step1DataPanel .chosen-thumbs {
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    #step1DataPanel .chosen-thumb {
+      width: 52px;
+      border-radius: 8px;
+    }
+
+    #step1DataPanel .chosen-thumb span {
+      font-size: 9.5px;
+      padding: 2px;
+    }
+
+    #step1DataPanel .field-group {
+      margin-bottom: 10px;
+    }
+
+    #step1DataPanel .field-label {
+      font-size: 12.5px;
+      margin-bottom: 4px;
+    }
+
+    #step1DataPanel .text-input {
+      padding: 10px 12px;
+      font-size: 14px;
+      border-radius: 10px;
+    }
+
+    #step1DataPanel .btn-stack {
+      margin-top: 12px;
+      gap: 6px;
+    }
+
+    #step1DataPanel .btn-primary {
+      padding: 13px 16px;
+      font-size: 14.5px;
+    }
+
+    #step1DataPanel .btn-ghost {
+      padding: 4px;
+      font-size: 12.5px;
+    }
+
     img {
       display: block;
       max-width: 100%;
@@ -1041,9 +1128,9 @@
         <div class="reward-banner">
           🎁 Último passo para liberar seu 1º caderninho grátis!
         </div>
-        <h2 class="stage-title">Garanta o seu brinde</h2>
+        <h2 class="stage-title">Seus dados para o brinde</h2>
         <p class="stage-desc">
-          Preencha seus dados para garantirmos seu brinde do caderninho e avisarmos quando suas capas favoritas entrarem na pronta entrega:
+          Preencha para garantirmos seu brinde e avisarmos na pronta entrega:
         </p>
 
         <div class="chosen-thumbs" id="chosenThumbsData"></div>
@@ -1312,6 +1399,8 @@
 
     function showPanel(panelName) {
       [step1Panel, step1DataPanel, reward1Panel, step2Panel, reward2Panel].forEach(p => p.classList.remove("active"));
+      document.body.classList.toggle("no-sticky-bar", panelName !== "step1");
+      document.body.classList.toggle("compact-hero", panelName === "step1Data");
       if (panelName === "step1") {
         step1Panel.classList.add("active");
         stickyBar.classList.remove("hidden");
