@@ -4367,20 +4367,64 @@ function abrirSpreadsheetPrincipal_() {
   return ss;
 }
 
+function chaveCanonicaCapa_(texto) {
+  const norm = String(texto || "")
+    .trim()
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+  if (!norm) return "";
+
+  if (/\blisa\b/.test(norm) && !/\d/.test(norm)) {
+    return "lisa";
+  }
+
+  // ID legado de 2 dígitos (capa-01..capa-17) era Capa Kraft
+  const legadoKraft = norm.match(/^capa-(\d{2})$/);
+  if (legadoKraft) {
+    return "kraft:" + parseInt(legadoKraft[1], 10);
+  }
+
+  const numMatch = norm.match(/(\d+)/);
+  if (numMatch) {
+    const num = parseInt(numMatch[1], 10);
+    if (/\bkraft\b/.test(norm)) {
+      return "kraft:" + num;
+    }
+    return "capa:" + num;
+  }
+
+  return norm;
+}
+
+function resolverIdCapa_(item, mapaCatalogo) {
+  const raw = String(item || "").trim();
+  if (!raw) return "";
+  if (mapaCatalogo.idsValidos[raw]) return raw;
+  const byName = mapaCatalogo.nomeParaId[raw.toLowerCase()];
+  if (byName) return byName;
+  const canon = chaveCanonicaCapa_(raw);
+  if (canon && mapaCatalogo.canonicoParaId[canon]) {
+    return mapaCatalogo.canonicoParaId[canon];
+  }
+  return raw;
+}
+
 function obterMapaCatalogoCapas_(ss) {
   const nomeParaId = {};
+  const canonicoParaId = {};
   const idsValidos = {};
   const sheetCat = ss.getSheetByName("Catalogo");
-  if (!sheetCat) return { nomeParaId: nomeParaId, idsValidos: idsValidos };
+  if (!sheetCat) return { nomeParaId: nomeParaId, canonicoParaId: canonicoParaId, idsValidos: idsValidos };
 
   const data = sheetCat.getDataRange().getValues();
-  if (data.length < 2) return { nomeParaId: nomeParaId, idsValidos: idsValidos };
+  if (data.length < 2) return { nomeParaId: nomeParaId, canonicoParaId: canonicoParaId, idsValidos: idsValidos };
 
   const headers = data[0];
   const idIdx = headers.indexOf("ID");
   const tipoIdx = headers.indexOf("Tipo");
   const nomeIdx = headers.indexOf("Nome");
-  if (idIdx === -1 || nomeIdx === -1) return { nomeParaId: nomeParaId, idsValidos: idsValidos };
+  if (idIdx === -1 || nomeIdx === -1) return { nomeParaId: nomeParaId, canonicoParaId: canonicoParaId, idsValidos: idsValidos };
 
   for (let i = 1; i < data.length; i++) {
     const tipo = tipoIdx !== -1 ? String(data[i][tipoIdx] || "").trim().toLowerCase() : "capa";
@@ -4391,9 +4435,17 @@ function obterMapaCatalogoCapas_(ss) {
     idsValidos[id] = true;
     if (nome) {
       nomeParaId[nome.toLowerCase()] = id;
+      const canonNome = chaveCanonicaCapa_(nome);
+      if (canonNome && !canonicoParaId[canonNome]) {
+        canonicoParaId[canonNome] = id;
+      }
+    }
+    const canonId = chaveCanonicaCapa_(id);
+    if (canonId && !canonicoParaId[canonId]) {
+      canonicoParaId[canonId] = id;
     }
   }
-  return { nomeParaId: nomeParaId, idsValidos: idsValidos };
+  return { nomeParaId: nomeParaId, canonicoParaId: canonicoParaId, idsValidos: idsValidos };
 }
 
 function obterPlanilhaVotacaoCapas_(ss) {
@@ -4461,21 +4513,28 @@ function atualizarRankingCapas_(ss, sheetVotos) {
     if (rawList.length === 0) continue;
 
     const unicos = {};
+    const resolvedRowIds = [];
     rawList.forEach(item => {
-      let resolvedId = item;
-      if (!mapaCatalogo.idsValidos[item]) {
-        const mapped = mapaCatalogo.nomeParaId[item.toLowerCase()];
-        if (mapped) resolvedId = mapped;
-      }
+      const resolvedId = resolverIdCapa_(item, mapaCatalogo);
+      if (!resolvedId) return;
       if (!unicos[resolvedId]) {
         unicos[resolvedId] = true;
+        resolvedRowIds.push(resolvedId);
         contagem[resolvedId] = (contagem[resolvedId] || 0) + 1;
       }
     });
+
+    // Backfill da coluna "IDs das Capas" em linhas antigas que estavam vazias ou com IDs legados
+    if (idsColIdx !== -1 && resolvedRowIds.length > 0) {
+      const novoIdsStr = resolvedRowIds.join(" | ");
+      if (idsStr !== novoIdsStr) {
+        sheetVotos.getRange(i + 1, idsColIdx + 1).setValue(novoIdsStr);
+      }
+    }
   }
 
   const ordenado = Object.keys(contagem)
-    .map(id => ({ id: id, votos: contagem[id] }))
+    .map(id => ({ id: id, votos: contagem[id], validoNoCatalogo: !!mapaCatalogo.idsValidos[id] }))
     .sort((a, b) => b.votos - a.votos || a.id.localeCompare(b.id));
 
   sheetRank.clearContents();
@@ -4494,7 +4553,14 @@ function atualizarRankingCapas_(ss, sheetVotos) {
     });
     sheetRank.getRange(2, 1, rows.length, headers.length).setValues(rows);
   }
-  return { totalVotantes: totalVotantes, totalCapasNoRanking: ordenado.length };
+
+  const naoMapeados = ordenado.filter(item => !item.validoNoCatalogo).map(item => item.id);
+  return {
+    totalVotantes: totalVotantes,
+    totalCapasNoRanking: ordenado.length,
+    naoMapeados: naoMapeados,
+    top5: ordenado.slice(0, 5)
+  };
 }
 
 function recalcularRankingCapas() {
