@@ -4465,8 +4465,7 @@ function obterPlanilhaVotacaoCapas_(ss) {
       "Finalidade",
       "Nome",
       "WhatsApp",
-      "Sugestao",
-      "IDs das Capas"
+      "Sugestao"
     ];
     sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
     sheet.getRange(1, 1, 1, headers.length)
@@ -4474,19 +4473,20 @@ function obterPlanilhaVotacaoCapas_(ss) {
       .setBackground("#d2723c")
       .setFontColor("#ffffff");
     sheet.setFrozenRows(1);
-  } else {
-    // Garante coluna "IDs das Capas" em planilhas já existentes
-    const lastCol = sheet.getLastColumn();
-    const headers = lastCol > 0 ? sheet.getRange(1, 1, 1, lastCol).getValues()[0] : [];
-    if (headers.indexOf("IDs das Capas") === -1) {
-      const nextCol = Math.max(14, lastCol + 1);
-      sheet.getRange(1, nextCol).setValue("IDs das Capas")
-        .setFontWeight("bold")
-        .setBackground("#d2723c")
-        .setFontColor("#ffffff");
-    }
   }
   return sheet;
+}
+
+function removerColunaIdsRedundante_(sheetVotos) {
+  const lastCol = sheetVotos.getLastColumn();
+  if (lastCol < 1) return false;
+  const headers = sheetVotos.getRange(1, 1, 1, lastCol).getValues()[0];
+  const idx = headers.indexOf("IDs das Capas");
+  if (idx !== -1) {
+    sheetVotos.deleteColumn(idx + 1);
+    return true;
+  }
+  return false;
 }
 
 function atualizarRankingCapas_(ss, sheetVotos) {
@@ -4497,16 +4497,13 @@ function atualizarRankingCapas_(ss, sheetVotos) {
 
   const mapaCatalogo = obterMapaCatalogoCapas_(ss);
   const dados = sheetVotos.getDataRange().getValues();
-  const headersVotos = dados.length > 0 ? dados[0] : [];
-  const idsColIdx = headersVotos.indexOf("IDs das Capas");
   const totalVotantes = Math.max(0, dados.length - 1);
   const contagem = {};
   let linhasCapasAtualizadas = 0;
 
   for (let i = 1; i < dados.length; i++) {
-    const idsStr = idsColIdx !== -1 ? String(dados[i][idsColIdx] || "").trim() : "";
     const todasCapasStr = String(dados[i][7] || "").trim();
-    const rawList = (idsStr || todasCapasStr)
+    const rawList = todasCapasStr
       .split("|")
       .map(s => s.trim())
       .filter(Boolean);
@@ -4525,7 +4522,7 @@ function atualizarRankingCapas_(ss, sheetVotos) {
       }
     });
 
-    // Sincroniza Capa 1, Capa 2, Capa 3, Todas as Capas e IDs das Capas com os IDs oficiais
+    // Sincroniza Capa 1, Capa 2, Capa 3 e Todas as Capas com os IDs oficiais
     if (resolvedRowIds.length > 0) {
       const novoC1 = resolvedRowIds[0] || "";
       const novoC2 = resolvedRowIds[1] || "";
@@ -4536,16 +4533,10 @@ function atualizarRankingCapas_(ss, sheetVotos) {
       const atualC2 = String(dados[i][5] || "").trim();
       const atualC3 = String(dados[i][6] || "").trim();
 
-      let rowChanged = false;
       if (atualC1 !== novoC1 || atualC2 !== novoC2 || atualC3 !== novoC3 || todasCapasStr !== novoTodas) {
         sheetVotos.getRange(i + 1, 5, 1, 4).setValues([[novoC1, novoC2, novoC3, novoTodas]]);
-        rowChanged = true;
+        linhasCapasAtualizadas++;
       }
-      if (idsColIdx !== -1 && idsStr !== novoTodas) {
-        sheetVotos.getRange(i + 1, idsColIdx + 1).setValue(novoTodas);
-        rowChanged = true;
-      }
-      if (rowChanged) linhasCapasAtualizadas++;
     }
   }
 
@@ -4586,9 +4577,16 @@ function recalcularRankingCapas() {
   try {
     const ss = abrirSpreadsheetPrincipal_();
     const sheet = obterPlanilhaVotacaoCapas_(ss);
+    const colunaIdsRemovida = removerColunaIdsRedundante_(sheet);
     const corrigidos = corrigirBrindesVotacaoCapas_(sheet);
     const resumo = atualizarRankingCapas_(ss, sheet);
-    return { success: true, brindesCorrigidos: corrigidos, ...resumo };
+    return {
+      success: true,
+      colunaIdsRemovida: colunaIdsRemovida,
+      totalColunasVotacao: sheet.getLastColumn(),
+      brindesCorrigidos: corrigidos,
+      ...resumo
+    };
   } finally {
     lock.releaseLock();
   }
@@ -4718,16 +4716,16 @@ function padronizarIdsCatalogo() {
       detalhes.push({ nome: nome, de: oldId, para: newId });
     }
 
-    // Atualiza referências antigas na coluna "IDs das Capas" de Votacao_Capas
+    // Atualiza referências antigas na coluna "Todas as Capas" de Votacao_Capas
     let votosAtualizados = 0;
     const sheetVotos = ss.getSheetByName("Votacao_Capas");
     if (sheetVotos && Object.keys(oldToNew).length > 0) {
       const votosData = sheetVotos.getDataRange().getValues();
       const vHeaders = votosData.length > 0 ? votosData[0] : [];
-      const idsColIdx = vHeaders.indexOf("IDs das Capas");
-      if (idsColIdx !== -1) {
+      const todasColIdx = vHeaders.indexOf("Todas as Capas");
+      if (todasColIdx !== -1) {
         for (let r = 1; r < votosData.length; r++) {
-          const raw = String(votosData[r][idsColIdx] || "").trim();
+          const raw = String(votosData[r][todasColIdx] || "").trim();
           if (!raw) continue;
           const parts = raw.split("|").map(s => s.trim()).filter(Boolean);
           let changed = false;
@@ -4739,7 +4737,12 @@ function padronizarIdsCatalogo() {
             return p;
           });
           if (changed) {
-            sheetVotos.getRange(r + 1, idsColIdx + 1).setValue(updatedParts.join(" | "));
+            sheetVotos.getRange(r + 1, 5, 1, 4).setValues([[
+              updatedParts[0] || "",
+              updatedParts[1] || "",
+              updatedParts[2] || "",
+              updatedParts.join(" | ")
+            ]]);
             votosAtualizados++;
           }
         }
@@ -4797,8 +4800,7 @@ function salvarVotoCapas(data) {
       "",
       "",
       "",
-      "",
-      resolvedIds.join(" | ")
+      ""
     ]);
 
     atualizarRankingCapas_(ss, sheet);
@@ -4861,8 +4863,7 @@ function atualizarVotoCapas(data) {
       finalidade,
       nome,
       whatsapp,
-      sugestao,
-      resolvedIds.join(" | ")
+      sugestao
     ]);
     atualizarRankingCapas_(ss, sheet);
     return { success: true, voteId: newId, updated: false };
