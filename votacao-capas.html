@@ -1035,6 +1035,47 @@
       <div class="covers-grid" id="coversGrid" aria-label="Galeria de capas para votação"></div>
     </section>
 
+    <!-- ==================== ETAPA 1B: DADOS PARA GARANTIR O BRINDE ==================== -->
+    <section class="view-panel" id="step1DataPanel">
+      <div class="stage-card">
+        <div class="reward-banner">
+          🎁 Último passo para liberar seu 1º caderninho grátis!
+        </div>
+        <h2 class="stage-title">Garanta o seu brinde</h2>
+        <p class="stage-desc">
+          Preencha seus dados para garantirmos seu brinde do caderninho e avisarmos quando suas capas favoritas entrarem na pronta entrega:
+        </p>
+
+        <div class="chosen-thumbs" id="chosenThumbsData"></div>
+
+        <form id="step1DataForm" novalidate>
+          <div class="field-group">
+            <label class="field-label" for="voterName">Nome</label>
+            <input type="text" class="text-input" id="voterName" placeholder="Seu nome completo" autocomplete="name" required />
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="voterWhatsapp">Seu WhatsApp</label>
+            <input type="tel" class="text-input" id="voterWhatsapp" placeholder="(DDD) 9XXXX-XXXX" autocomplete="tel" inputmode="numeric" required />
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="voterCpf">CPF</label>
+            <input type="text" class="text-input" id="voterCpf" placeholder="000.000.000-00" inputmode="numeric" maxlength="14" required />
+          </div>
+
+          <div class="btn-stack">
+            <button type="submit" class="btn-primary" id="submitStep1DataBtn">
+              Confirmar dados e liberar meu brinde 🎁
+            </button>
+            <button type="button" class="btn-ghost" id="backFromDataToCoversBtn">
+              Voltar e alterar capas
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+
     <!-- ==================== TRANSIÇÃO: BRINDE 1 LIBERADO + CONVITE ETAPA 2 ==================== -->
     <section class="view-panel" id="reward1Panel">
       <div class="stage-card">
@@ -1049,10 +1090,10 @@
         <div class="chosen-thumbs" id="chosenThumbs1"></div>
 
         <div class="bonus-box">
-          <span class="bonus-tag">Bônus rápido • 20 segundos</span>
+          <span class="bonus-tag">Bônus rápido • 15 segundos</span>
           <h3 class="bonus-title">Quer ganhar +1 caderninho extra?</h3>
           <p class="bonus-text">
-            Responda só mais <strong>3 perguntinhas rápidas</strong> (miolo, uso e contato) e passe de 1 para <strong>2 caderninhos de brinde</strong> na sua compra!
+            Responda só mais <strong>2 perguntinhas rápidas</strong> (miolo e uso) e passe de 1 para <strong>2 caderninhos de brinde</strong> na sua compra!
           </p>
           <button type="button" class="btn-primary" id="goToStep2Btn">
             Sim! Quero ganhar +1 caderninho extra →
@@ -1076,7 +1117,7 @@
         <div class="reward-banner">
           🎁 Etapa 2: responda para liberar +2 caderninhos grátis
         </div>
-        <h2 class="stage-title">Só mais 3 detalhes rápidos</h2>
+        <h2 class="stage-title">Só mais 2 detalhes rápidos</h2>
         <p class="stage-desc">
           Assim já deixamos a pronta entrega do jeitinho que você prefere.
         </p>
@@ -1098,14 +1139,6 @@
               <button type="button" class="chip" data-value="Uso próprio">Uso próprio</button>
               <button type="button" class="chip" data-value="Presentear">Presentear</button>
               <button type="button" class="chip" data-value="Os dois">Os dois</button>
-            </div>
-          </div>
-
-          <div class="field-group">
-            <label class="field-label">3. Seus dados para garantirmos seu brinde e avisar na pronta entrega:</label>
-            <div class="inputs-row">
-              <input type="text" class="text-input" id="voterName" placeholder="Seu nome" autocomplete="name" />
-              <input type="tel" class="text-input" id="voterWhatsapp" placeholder="Seu WhatsApp (DDD + número)" autocomplete="tel" />
             </div>
           </div>
 
@@ -1222,9 +1255,19 @@
     const heroSubtitle = document.getElementById("heroSubtitle");
 
     const step1Panel = document.getElementById("step1Panel");
+    const step1DataPanel = document.getElementById("step1DataPanel");
     const reward1Panel = document.getElementById("reward1Panel");
     const step2Panel = document.getElementById("step2Panel");
     const reward2Panel = document.getElementById("reward2Panel");
+
+    const step1DataForm = document.getElementById("step1DataForm");
+    const submitStep1DataBtn = document.getElementById("submitStep1DataBtn");
+    const backFromDataToCoversBtn = document.getElementById("backFromDataToCoversBtn");
+    const chosenThumbsData = document.getElementById("chosenThumbsData");
+    const voterNameInput = document.getElementById("voterName");
+    const voterWhatsappInput = document.getElementById("voterWhatsapp");
+    const voterCpfInput = document.getElementById("voterCpf");
+    let savedVoterData = { name: "", whatsapp: "", cpf: "" };
 
     const coversGrid = document.getElementById("coversGrid");
     const totalCoversCount = document.getElementById("totalCoversCount");
@@ -1268,13 +1311,19 @@
     }
 
     function showPanel(panelName) {
-      [step1Panel, reward1Panel, step2Panel, reward2Panel].forEach(p => p.classList.remove("active"));
+      [step1Panel, step1DataPanel, reward1Panel, step2Panel, reward2Panel].forEach(p => p.classList.remove("active"));
       if (panelName === "step1") {
         step1Panel.classList.add("active");
         stickyBar.classList.remove("hidden");
         heroPill.textContent = "🎁 +1 caderninho de brinde";
         heroTitle.textContent = "Escolha suas 3 capas favoritas";
         heroSubtitle.innerHTML = "Ajude a escolher quais capas entram na pronta entrega! Votou em <strong>3 ou mais capas</strong>, ganhou <strong>+1 caderninho grátis</strong> na sua compra.";
+      } else if (panelName === "step1Data") {
+        step1DataPanel.classList.add("active");
+        stickyBar.classList.add("hidden");
+        heroPill.textContent = "🎁 Garantir brinde";
+        heroTitle.textContent = "Seus dados para o brinde";
+        heroSubtitle.innerHTML = "Preencha <strong>Nome, WhatsApp e CPF</strong> para garantirmos seu caderninho de brinde e avisarmos na pronta entrega.";
       } else if (panelName === "reward1") {
         reward1Panel.classList.add("active");
         stickyBar.classList.add("hidden");
@@ -1286,7 +1335,7 @@
         stickyBar.classList.add("hidden");
         heroPill.textContent = "🎁 Etapa 2 • Brinde extra";
         heroTitle.textContent = "Dobre o seu brinde!";
-        heroSubtitle.innerHTML = "Responda só mais 3 detalhes rápidos e garanta <strong>+2 caderninhos grátis</strong> na sua compra.";
+        heroSubtitle.innerHTML = "Responda só mais 2 detalhes rápidos e garanta <strong>+2 caderninhos grátis</strong> na sua compra.";
       } else if (panelName === "reward2") {
         reward2Panel.classList.add("active");
         stickyBar.classList.add("hidden");
@@ -1567,15 +1616,90 @@
       showToast("Seleção limpa");
     });
 
-    confirmStep1Btn.addEventListener("click", async () => {
+    function isValidCpf(cpfStr) {
+      const digits = String(cpfStr || "").replace(/\D/g, "");
+      if (digits.length !== 11 || /^(\d)\1{10}$/.test(digits)) return false;
+      let sum = 0;
+      for (let i = 0; i < 9; i++) sum += parseInt(digits[i], 10) * (10 - i);
+      let d1 = 11 - (sum % 11);
+      if (d1 >= 10) d1 = 0;
+      if (d1 !== parseInt(digits[9], 10)) return false;
+      sum = 0;
+      for (let i = 0; i < 10; i++) sum += parseInt(digits[i], 10) * (11 - i);
+      let d2 = 11 - (sum % 11);
+      if (d2 >= 10) d2 = 0;
+      return d2 === parseInt(digits[10], 10);
+    }
+
+    voterWhatsappInput.addEventListener("input", () => {
+      const d = voterWhatsappInput.value.replace(/\D/g, "").slice(0, 11);
+      if (d.length > 6) {
+        voterWhatsappInput.value = `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
+      } else if (d.length > 2) {
+        voterWhatsappInput.value = `(${d.slice(0, 2)}) ${d.slice(2)}`;
+      } else {
+        voterWhatsappInput.value = d;
+      }
+    });
+
+    voterCpfInput.addEventListener("input", () => {
+      const d = voterCpfInput.value.replace(/\D/g, "").slice(0, 11);
+      if (d.length > 9) {
+        voterCpfInput.value = `${d.slice(0, 3)}.${d.slice(3, 6)}.${d.slice(6, 9)}-${d.slice(9)}`;
+      } else if (d.length > 6) {
+        voterCpfInput.value = `${d.slice(0, 3)}.${d.slice(3, 6)}.${d.slice(6)}`;
+      } else if (d.length > 3) {
+        voterCpfInput.value = `${d.slice(0, 3)}.${d.slice(3)}`;
+      } else {
+        voterCpfInput.value = d;
+      }
+    });
+
+    confirmStep1Btn.addEventListener("click", () => {
       const chosen = getChosenCovers();
       if (chosen.length < MIN_COVERS) {
         showToast(`Escolha pelo menos ${MIN_COVERS} capas`);
         return;
       }
+      renderThumbs(chosenThumbsData, chosen);
+      showPanel("step1Data");
+    });
 
-      confirmStep1Btn.disabled = true;
-      confirmStep1Btn.textContent = "Salvando voto...";
+    backFromDataToCoversBtn.addEventListener("click", () => showPanel("step1"));
+
+    step1DataForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const chosen = getChosenCovers();
+      if (chosen.length < MIN_COVERS) {
+        showPanel("step1");
+        return;
+      }
+
+      const nameVal = voterNameInput.value.trim();
+      const whatsappVal = voterWhatsappInput.value.trim();
+      const whatsappDigits = whatsappVal.replace(/\D/g, "");
+      const cpfVal = voterCpfInput.value.trim();
+
+      if (nameVal.length < 2) {
+        showToast("Informe seu nome");
+        voterNameInput.focus();
+        return;
+      }
+      if (whatsappDigits.length < 10) {
+        showToast("Informe um WhatsApp válido com DDD");
+        voterWhatsappInput.focus();
+        return;
+      }
+      if (!isValidCpf(cpfVal)) {
+        showToast("Informe um CPF válido");
+        voterCpfInput.focus();
+        return;
+      }
+
+      savedVoterData = { name: nameVal, whatsapp: whatsappVal, cpf: cpfVal };
+
+      submitStep1DataBtn.disabled = true;
+      submitStep1DataBtn.textContent = "Salvando e liberando brinde...";
 
       currentVoteId = `V-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
 
@@ -1586,7 +1710,10 @@
             action: "salvar_voto_capas",
             voteId: currentVoteId,
             covers: chosen.map(c => c.name),
-            coverIds: chosen.map(c => c.id)
+            coverIds: chosen.map(c => c.id),
+            name: nameVal,
+            whatsapp: whatsappVal,
+            cpf: cpfVal
           })
         });
         const data = await res.json();
@@ -1600,9 +1727,12 @@
       renderThumbs(chosenThumbs1, chosen);
       whatsappStep1Btn.href = buildWhatsappLink({
         chosen,
-        bonusText: "+1 caderninho grátis na compra"
+        bonusText: "+1 caderninho grátis na compra",
+        extra: { name: nameVal }
       });
 
+      submitStep1DataBtn.disabled = false;
+      submitStep1DataBtn.textContent = "Confirmar dados e liberar meu brinde 🎁";
       updateCounters();
       showPanel("reward1");
     });
@@ -1653,26 +1783,12 @@
 
     bindChipGroup("purposeChips", (v) => { selectedPurpose = v; });
 
-    const whatsappInput = document.getElementById("voterWhatsapp");
-    whatsappInput.addEventListener("input", () => {
-      const d = whatsappInput.value.replace(/\D/g, "").slice(0, 11);
-      if (d.length > 6) {
-        whatsappInput.value = `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
-      } else if (d.length > 2) {
-        whatsappInput.value = `(${d.slice(0, 2)}) ${d.slice(2)}`;
-      } else {
-        whatsappInput.value = d;
-      }
-    });
-
     step2Form.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const nameVal = document.getElementById("voterName").value.trim();
-      const whatsappVal = whatsappInput.value.trim();
       const notesVal = document.getElementById("voterNotes").value.trim();
       const interiorsText = getSelectedInteriorsText();
 
-      if (!interiorsText && !selectedPurpose && !nameVal && !whatsappVal) {
+      if (!interiorsText && !selectedPurpose) {
         showToast("Responda pelo menos uma perguntinha acima");
         return;
       }
@@ -1684,8 +1800,9 @@
       const extra = {
         interior: interiorsText,
         purpose: selectedPurpose,
-        name: nameVal,
-        whatsapp: whatsappVal,
+        name: savedVoterData.name,
+        whatsapp: savedVoterData.whatsapp,
+        cpf: savedVoterData.cpf,
         notes: notesVal
       };
 

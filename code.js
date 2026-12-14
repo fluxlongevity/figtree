@@ -4465,7 +4465,8 @@ function obterPlanilhaVotacaoCapas_(ss) {
       "Finalidade",
       "Nome",
       "WhatsApp",
-      "Sugestao"
+      "Sugestao",
+      "CPF"
     ];
     sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
     sheet.getRange(1, 1, 1, headers.length)
@@ -4473,6 +4474,16 @@ function obterPlanilhaVotacaoCapas_(ss) {
       .setBackground("#d2723c")
       .setFontColor("#ffffff");
     sheet.setFrozenRows(1);
+  } else {
+    const lastCol = sheet.getLastColumn();
+    const headers = lastCol > 0 ? sheet.getRange(1, 1, 1, lastCol).getValues()[0] : [];
+    if (headers.indexOf("CPF") === -1) {
+      const nextCol = Math.max(14, lastCol + 1);
+      sheet.getRange(1, nextCol).setValue("CPF")
+        .setFontWeight("bold")
+        .setBackground("#d2723c")
+        .setFontColor("#ffffff");
+    }
   }
   return sheet;
 }
@@ -4786,6 +4797,9 @@ function salvarVotoCapas(data) {
 
     const voteId = String(data.voteId || ("V-" + Date.now() + "-" + Math.floor(Math.random() * 1000)));
     const now = Utilities.formatDate(new Date(), "America/Sao_Paulo", "dd/MM/yyyy HH:mm:ss");
+    const nome = String(data.name || "").trim();
+    const whatsapp = String(data.whatsapp || "").trim();
+    const cpf = String(data.cpf || "").trim();
 
     sheet.appendRow([
       voteId,
@@ -4798,9 +4812,10 @@ function salvarVotoCapas(data) {
       resolvedIds.join(" | "),
       "",
       "",
+      nome,
+      whatsapp,
       "",
-      "",
-      ""
+      cpf
     ]);
 
     atualizarRankingCapas_(ss, sheet);
@@ -4834,10 +4849,16 @@ function atualizarVotoCapas(data) {
     const nome = String(data.name || "").trim();
     const whatsapp = String(data.whatsapp || "").trim();
     const sugestao = String(data.notes || "").trim();
+    const cpf = String(data.cpf || "").trim();
 
     if (targetRow > 0) {
+      const existingRow = values[targetRow - 1] || [];
+      const finalNome = nome || String(existingRow[10] || "").trim();
+      const finalWhatsapp = whatsapp || String(existingRow[11] || "").trim();
+      const finalCpf = cpf || String(existingRow[13] || "").trim();
+
       sheet.getRange(targetRow, 3, 1, 2).setValues([["Etapa 2 (Completa)", "2 caderninhos grátis"]]);
-      sheet.getRange(targetRow, 9, 1, 5).setValues([[miolo, finalidade, nome, whatsapp, sugestao]]);
+      sheet.getRange(targetRow, 9, 1, 6).setValues([[miolo, finalidade, finalNome, finalWhatsapp, sugestao, finalCpf]]);
       return { success: true, voteId: voteId, updated: true };
     }
 
@@ -4863,7 +4884,8 @@ function atualizarVotoCapas(data) {
       finalidade,
       nome,
       whatsapp,
-      sugestao
+      sugestao,
+      cpf
     ]);
     atualizarRankingCapas_(ss, sheet);
     return { success: true, voteId: newId, updated: false };
