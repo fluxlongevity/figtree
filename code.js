@@ -75,6 +75,7 @@ function doPost(e) {
       "get_catalogo",
       "salvar_voto_capas",
       "atualizar_voto_capas",
+      "recalcular_ranking_capas",
       "login_admin"
     ];
 
@@ -373,6 +374,12 @@ function doPost(e) {
 
     if (action === "atualizar_voto_capas") {
       const response = atualizarVotoCapas(requestData);
+      return ContentService.createTextOutput(JSON.stringify(response))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+
+    if (action === "recalcular_ranking_capas") {
+      const response = recalcularRankingCapas();
       return ContentService.createTextOutput(JSON.stringify(response))
         .setMimeType(ContentService.MimeType.JSON);
     }
@@ -4354,6 +4361,35 @@ function abrirSpreadsheetPrincipal_() {
   return ss;
 }
 
+function obterMapaCatalogoCapas_(ss) {
+  const nomeParaId = {};
+  const idsValidos = {};
+  const sheetCat = ss.getSheetByName("Catalogo");
+  if (!sheetCat) return { nomeParaId: nomeParaId, idsValidos: idsValidos };
+
+  const data = sheetCat.getDataRange().getValues();
+  if (data.length < 2) return { nomeParaId: nomeParaId, idsValidos: idsValidos };
+
+  const headers = data[0];
+  const idIdx = headers.indexOf("ID");
+  const tipoIdx = headers.indexOf("Tipo");
+  const nomeIdx = headers.indexOf("Nome");
+  if (idIdx === -1 || nomeIdx === -1) return { nomeParaId: nomeParaId, idsValidos: idsValidos };
+
+  for (let i = 1; i < data.length; i++) {
+    const tipo = tipoIdx !== -1 ? String(data[i][tipoIdx] || "").trim().toLowerCase() : "capa";
+    if (tipo && tipo !== "capa") continue;
+    const id = String(data[i][idIdx] || "").trim();
+    const nome = String(data[i][nomeIdx] || "").trim();
+    if (!id) continue;
+    idsValidos[id] = true;
+    if (nome) {
+      nomeParaId[nome.toLowerCase()] = id;
+    }
+  }
+  return { nomeParaId: nomeParaId, idsValidos: idsValidos };
+}
+
 function obterPlanilhaVotacaoCapas_(ss) {
   let sheet = ss.getSheetByName("Votacao_Capas");
   if (!sheet) {
@@ -4371,7 +4407,8 @@ function obterPlanilhaVotacaoCapas_(ss) {
       "Finalidade",
       "Nome",
       "WhatsApp",
-      "Sugestao"
+      "Sugestao",
+      "IDs das Capas"
     ];
     sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
     sheet.getRange(1, 1, 1, headers.length)
@@ -4379,6 +4416,17 @@ function obterPlanilhaVotacaoCapas_(ss) {
       .setBackground("#d2723c")
       .setFontColor("#ffffff");
     sheet.setFrozenRows(1);
+  } else {
+    // Garante coluna "IDs das Capas" em planilhas já existentes
+    const lastCol = sheet.getLastColumn();
+    const headers = lastCol > 0 ? sheet.getRange(1, 1, 1, lastCol).getValues()[0] : [];
+    if (headers.indexOf("IDs das Capas") === -1) {
+      const nextCol = Math.max(14, lastCol + 1);
+      sheet.getRange(1, nextCol).setValue("IDs das Capas")
+        .setFontWeight("bold")
+        .setBackground("#d2723c")
+        .setFontColor("#ffffff");
+    }
   }
   return sheet;
 }
@@ -4389,29 +4437,43 @@ function atualizarRankingCapas_(ss, sheetVotos) {
     sheetRank = ss.insertSheet("Ranking_Capas");
   }
 
+  const mapaCatalogo = obterMapaCatalogoCapas_(ss);
   const dados = sheetVotos.getDataRange().getValues();
+  const headersVotos = dados.length > 0 ? dados[0] : [];
+  const idsColIdx = headersVotos.indexOf("IDs das Capas");
   const totalVotantes = Math.max(0, dados.length - 1);
   const contagem = {};
 
   for (let i = 1; i < dados.length; i++) {
+    const idsStr = idsColIdx !== -1 ? String(dados[i][idsColIdx] || "").trim() : "";
     const todasCapasStr = String(dados[i][7] || "").trim();
-    if (!todasCapasStr) continue;
-    const lista = todasCapasStr.split("|").map(s => s.trim()).filter(Boolean);
-    const unicas = {};
-    lista.forEach(nome => {
-      if (!unicas[nome]) {
-        unicas[nome] = true;
-        contagem[nome] = (contagem[nome] || 0) + 1;
+    const rawList = (idsStr || todasCapasStr)
+      .split("|")
+      .map(s => s.trim())
+      .filter(Boolean);
+
+    if (rawList.length === 0) continue;
+
+    const unicos = {};
+    rawList.forEach(item => {
+      let resolvedId = item;
+      if (!mapaCatalogo.idsValidos[item]) {
+        const mapped = mapaCatalogo.nomeParaId[item.toLowerCase()];
+        if (mapped) resolvedId = mapped;
+      }
+      if (!unicos[resolvedId]) {
+        unicos[resolvedId] = true;
+        contagem[resolvedId] = (contagem[resolvedId] || 0) + 1;
       }
     });
   }
 
   const ordenado = Object.keys(contagem)
-    .map(nome => ({ nome: nome, votos: contagem[nome] }))
-    .sort((a, b) => b.votos - a.votos || a.nome.localeCompare(b.nome));
+    .map(id => ({ id: id, votos: contagem[id] }))
+    .sort((a, b) => b.votos - a.votos || a.id.localeCompare(b.id));
 
   sheetRank.clearContents();
-  const headers = ["Posição", "Capa", "Votos", "% dos Votantes", "Total de Participantes"];
+  const headers = ["Posição", "ID", "Votos", "% dos Votantes", "Total de Participantes"];
   sheetRank.getRange(1, 1, 1, headers.length).setValues([headers]);
   sheetRank.getRange(1, 1, 1, headers.length)
     .setFontWeight("bold")
@@ -4422,15 +4484,30 @@ function atualizarRankingCapas_(ss, sheetVotos) {
   if (ordenado.length > 0) {
     const rows = ordenado.map((item, idx) => {
       const pct = totalVotantes > 0 ? ((item.votos / totalVotantes) * 100).toFixed(1) + "%" : "0%";
-      return [idx + 1, item.nome, item.votos, pct, idx === 0 ? totalVotantes : ""];
+      return [idx + 1, item.id, item.votos, pct, idx === 0 ? totalVotantes : ""];
     });
     sheetRank.getRange(2, 1, rows.length, headers.length).setValues(rows);
+  }
+  return { totalVotantes: totalVotantes, totalCapasNoRanking: ordenado.length };
+}
+
+function recalcularRankingCapas() {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    const ss = abrirSpreadsheetPrincipal_();
+    const sheet = obterPlanilhaVotacaoCapas_(ss);
+    const resumo = atualizarRankingCapas_(ss, sheet);
+    return { success: true, ...resumo };
+  } finally {
+    lock.releaseLock();
   }
 }
 
 function salvarVotoCapas(data) {
   const capas = Array.isArray(data.covers) ? data.covers.map(c => String(c || "").trim()).filter(Boolean) : [];
-  if (capas.length === 0) {
+  const coverIds = Array.isArray(data.coverIds) ? data.coverIds.map(c => String(c || "").trim()).filter(Boolean) : [];
+  if (capas.length === 0 && coverIds.length === 0) {
     return { success: false, error: "Nenhuma capa selecionada." };
   }
 
@@ -4439,6 +4516,11 @@ function salvarVotoCapas(data) {
   try {
     const ss = abrirSpreadsheetPrincipal_();
     const sheet = obterPlanilhaVotacaoCapas_(ss);
+    const mapaCatalogo = obterMapaCatalogoCapas_(ss);
+    const resolvedIds = coverIds.length > 0
+      ? coverIds
+      : capas.map(nome => mapaCatalogo.nomeParaId[nome.toLowerCase()] || nome);
+
     const voteId = String(data.voteId || ("V-" + Date.now() + "-" + Math.floor(Math.random() * 1000)));
     const now = Utilities.formatDate(new Date(), "America/Sao_Paulo", "dd/MM/yyyy HH:mm:ss");
 
@@ -4447,15 +4529,16 @@ function salvarVotoCapas(data) {
       now,
       "Etapa 1",
       "+1 caderninho grátis",
-      capas[0] || "",
-      capas[1] || "",
-      capas[2] || "",
-      capas.join(" | "),
+      capas[0] || resolvedIds[0] || "",
+      capas[1] || resolvedIds[1] || "",
+      capas[2] || resolvedIds[2] || "",
+      (capas.length > 0 ? capas : resolvedIds).join(" | "),
       "",
       "",
       "",
       "",
-      ""
+      "",
+      resolvedIds.join(" | ")
     ]);
 
     atualizarRankingCapas_(ss, sheet);
@@ -4498,6 +4581,12 @@ function atualizarVotoCapas(data) {
 
     // Fallback: se não encontrou a linha da Etapa 1, grava tudo junto
     const capas = Array.isArray(data.covers) ? data.covers.map(c => String(c || "").trim()).filter(Boolean) : [];
+    const coverIds = Array.isArray(data.coverIds) ? data.coverIds.map(c => String(c || "").trim()).filter(Boolean) : [];
+    const mapaCatalogo = obterMapaCatalogoCapas_(ss);
+    const resolvedIds = coverIds.length > 0
+      ? coverIds
+      : capas.map(nome => mapaCatalogo.nomeParaId[nome.toLowerCase()] || nome);
+
     const newId = voteId || ("V-" + Date.now() + "-" + Math.floor(Math.random() * 1000));
     const now = Utilities.formatDate(new Date(), "America/Sao_Paulo", "dd/MM/yyyy HH:mm:ss");
     sheet.appendRow([
@@ -4505,15 +4594,16 @@ function atualizarVotoCapas(data) {
       now,
       "Etapa 2 (Completa)",
       "+2 caderninhos grátis",
-      capas[0] || "",
-      capas[1] || "",
-      capas[2] || "",
-      capas.join(" | "),
+      capas[0] || resolvedIds[0] || "",
+      capas[1] || resolvedIds[1] || "",
+      capas[2] || resolvedIds[2] || "",
+      (capas.length > 0 ? capas : resolvedIds).join(" | "),
       miolo,
       finalidade,
       nome,
       whatsapp,
-      sugestao
+      sugestao,
+      resolvedIds.join(" | ")
     ]);
     atualizarRankingCapas_(ss, sheet);
     return { success: true, voteId: newId, updated: false };
