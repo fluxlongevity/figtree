@@ -806,7 +806,10 @@ function salvarPedido(pedido) {
       case "Entrega_Bairro": return pedido.entrega_bairro || "";
       case "Entrega_Cidade": return pedido.entrega_cidade || "";
       case "Entrega_Estado": return pedido.entrega_estado || "";
-      case "Entrega_CEP": return pedido.cep || "";
+      case "Entrega_CEP": {
+        const rawCep = String(pedido.cep || "").replace(/\D/g, "");
+        return rawCep ? rawCep.padStart(8, "0") : "";
+      }
       case "Itens": return pedido.itens || "";
       case "Qtd_Total": return pedido.qtd_total || 0;
       case "Valor_Produtos": return pedido.valor_produtos || 0;
@@ -823,6 +826,10 @@ function salvarPedido(pedido) {
   });
 
   const nextRow = lastRow + 1;
+  const cepColIdx = currentHeaders.indexOf("Entrega_CEP");
+  if (cepColIdx !== -1) {
+    sheet.getRange(nextRow, cepColIdx + 1).setNumberFormat("@");
+  }
   sheet.getRange(nextRow, 1, 1, rowValues.length).setValues([rowValues]);
 
   // Se houver cupom aplicado, marcamos como usado caso seja de uso único
@@ -1373,7 +1380,10 @@ function parseEndereco(enderecoStr, cep) {
     district: bairro,
     city: cidade,
     state_abbr: uf,
-    postal_code: String(cep).replace(/\D/g, "")
+    postal_code: (() => {
+      const rawCep = String(cep || "").replace(/\D/g, "");
+      return rawCep ? rawCep.padStart(8, "0") : "";
+    })()
   };
 }
 
@@ -1447,7 +1457,10 @@ function emitirEtiquetaPedido(orderId) {
     district: pedido.Entrega_Bairro || "",
     city: pedido.Entrega_Cidade || "",
     state_abbr: pedido.Entrega_Estado || "",
-    postal_code: String(pedido.Entrega_CEP || "").replace(/\D/g, "")
+    postal_code: (() => {
+      const rawCep = String(pedido.Entrega_CEP || "").replace(/\D/g, "");
+      return rawCep ? rawCep.padStart(8, "0") : "";
+    })()
   };
 
   if (pedido.Entrega_Complemento) {
