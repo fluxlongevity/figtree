@@ -4139,9 +4139,15 @@ function obterPlanilhaAutores(ss) {
   let sheet = ss.getSheetByName("Autores");
   if (!sheet) {
     sheet = ss.insertSheet("Autores");
-    const headers = ["ID_Autor", "Nome_Autor", "Percentual_Royalty", "Ativo", "Chave_Pix"];
+    const headers = ["ID_Autor", "Nome_Autor", "Percentual_Royalty", "Ativo", "Chave_Pix", "Data_Inicio"];
     sheet.appendRow(headers);
     sheet.getRange(1, 1, 1, headers.length).setFontWeight("bold").setBackground("#d7c5b2");
+  } else {
+    let lastCol = Math.max(sheet.getLastColumn(), 1);
+    const existingHeaders = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
+    if (existingHeaders.indexOf("Data_Inicio") === -1) {
+      sheet.getRange(1, lastCol + 1).setValue("Data_Inicio");
+    }
   }
   return sheet;
 }
@@ -4163,6 +4169,14 @@ function getAutores() {
     if (!obj.ID_Autor && !obj.Nome_Autor) continue;
     obj.Percentual_Royalty = parseFloat(obj.Percentual_Royalty) || 0;
     obj.Ativo = String(obj.Ativo || "Sim").trim() === "Não" ? "Não" : "Sim";
+    if (obj.Data_Inicio instanceof Date && !isNaN(obj.Data_Inicio.getTime())) {
+      const y = obj.Data_Inicio.getFullYear();
+      const m = String(obj.Data_Inicio.getMonth() + 1).padStart(2, "0");
+      const d = String(obj.Data_Inicio.getDate()).padStart(2, "0");
+      obj.Data_Inicio = `${y}-${m}-${d}`;
+    } else {
+      obj.Data_Inicio = String(obj.Data_Inicio || "").trim();
+    }
     autores.push(obj);
   }
   return { success: true, autores: autores };
@@ -4190,6 +4204,7 @@ function salvarAutor(autorData) {
   const percentual = Math.max(0, Math.min(100, parseFloat(autorData.percentual_royalty) || 0));
   const ativo = autorData.ativo === "Não" ? "Não" : "Sim";
   const chavePix = String(autorData.chave_pix || "").trim();
+  const dataInicio = String(autorData.data_inicio || "").trim();
 
   const rowValues = headers.map(h => {
     switch (h) {
@@ -4198,6 +4213,7 @@ function salvarAutor(autorData) {
       case "Percentual_Royalty": return percentual;
       case "Ativo": return ativo;
       case "Chave_Pix": return chavePix;
+      case "Data_Inicio": return dataInicio;
       default: return "";
     }
   });

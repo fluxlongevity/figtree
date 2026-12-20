@@ -519,12 +519,16 @@
                 <input type="text" id="autorPix" placeholder="CPF, e-mail, telefone ou aleatória" />
               </div>
               <div class="form-group">
-                <label for="autorAtivo">Status</label>
-                <select id="autorAtivo">
-                  <option value="Sim">Ativo</option>
-                  <option value="Não">Pausado</option>
-                </select>
+                <label for="autorDataInicio">Válido a partir de (opcional)</label>
+                <input type="date" id="autorDataInicio" />
               </div>
+            </div>
+            <div class="form-group">
+              <label for="autorAtivo">Status</label>
+              <select id="autorAtivo">
+                <option value="Sim">Ativo</option>
+                <option value="Não">Pausado</option>
+              </select>
             </div>
             <button type="submit" class="btn-primary" id="saveAutorBtn">Salvar Autor</button>
             <button type="button" class="btn-secondary" id="cancelAutorBtn" style="display: none;">Cancelar</button>
@@ -565,6 +569,7 @@
     const autorNomeInput = document.getElementById("autorNome");
     const autorPercentualInput = document.getElementById("autorPercentual");
     const autorPixInput = document.getElementById("autorPix");
+    const autorDataInicioInput = document.getElementById("autorDataInicio");
     const autorAtivoInput = document.getElementById("autorAtivo");
     const saveAutorBtn = document.getElementById("saveAutorBtn");
     const cancelAutorBtn = document.getElementById("cancelAutorBtn");
@@ -999,7 +1004,7 @@
               <span class="badge badge-miolo">${a.Percentual_Royalty}%</span>
               <span class="badge ${a.Ativo === "Não" ? "badge-pausado" : "badge-ativo"}">${a.Ativo === "Não" ? "Pausado" : "Ativo"}</span>
             </div>
-            <div class="item-sub">ID: <code>${a.ID_Autor}</code>${a.Chave_Pix ? " • Pix: " + a.Chave_Pix : ""}</div>
+            <div class="item-sub">ID: <code>${a.ID_Autor}</code>${a.Chave_Pix ? " • Pix: " + a.Chave_Pix : ""}${a.Data_Inicio ? " • Desde: " + a.Data_Inicio : ""}</div>
           </div>
           <div class="item-actions">
             <button type="button" class="btn-sm" data-autor-edit>Editar</button>
@@ -1011,6 +1016,7 @@
           autorNomeInput.value = a.Nome_Autor;
           autorPercentualInput.value = a.Percentual_Royalty;
           autorPixInput.value = a.Chave_Pix || "";
+          autorDataInicioInput.value = a.Data_Inicio || "";
           autorAtivoInput.value = a.Ativo === "Não" ? "Não" : "Sim";
           cancelAutorBtn.style.display = "inline-block";
         });
@@ -1062,6 +1068,7 @@
             nome_autor: autorNomeInput.value.trim(),
             percentual_royalty: parseFloat(autorPercentualInput.value) || 0,
             chave_pix: autorPixInput.value.trim(),
+            data_inicio: autorDataInicioInput.value.trim(),
             ativo: autorAtivoInput.value
           }
         };
