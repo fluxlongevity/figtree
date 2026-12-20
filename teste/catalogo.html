@@ -418,6 +418,13 @@
             </select>
           </div>
 
+          <div class="form-group" id="autorCapaGroup">
+            <label for="itemAutorId">Autor da Capa (Royalties)</label>
+            <select id="itemAutorId">
+              <option value="">FigTree (Autoral — 0%)</option>
+            </select>
+          </div>
+
           <div class="form-group">
             <label>Imagem 1 — Capa / Principal (Cloudinary)</label>
             <div class="upload-box">
@@ -487,6 +494,47 @@
         </form>
       </div>
     </div>
+
+    <!-- Gestão de Autores / Royalties -->
+    <div class="card" style="margin-top: 24px;">
+      <h2>Autores &amp; Royalties (Capas Licenciadas)</h2>
+      <div id="autorStatus" class="status-msg"></div>
+      <div class="layout" style="grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 10px;">
+        <div>
+          <form id="autorForm">
+            <input type="hidden" id="autorId" />
+            <div class="form-row">
+              <div class="form-group">
+                <label for="autorNome">Nome do Autor</label>
+                <input type="text" id="autorNome" placeholder="Ex: Maria Silva" required />
+              </div>
+              <div class="form-group">
+                <label for="autorPercentual">Royalty (%)</label>
+                <input type="number" id="autorPercentual" min="0" max="100" step="0.1" value="15" required />
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="autorPix">Chave Pix (opcional)</label>
+                <input type="text" id="autorPix" placeholder="CPF, e-mail, telefone ou aleatória" />
+              </div>
+              <div class="form-group">
+                <label for="autorAtivo">Status</label>
+                <select id="autorAtivo">
+                  <option value="Sim">Ativo</option>
+                  <option value="Não">Pausado</option>
+                </select>
+              </div>
+            </div>
+            <button type="submit" class="btn-primary" id="saveAutorBtn">Salvar Autor</button>
+            <button type="button" class="btn-secondary" id="cancelAutorBtn" style="display: none;">Cancelar</button>
+          </form>
+        </div>
+        <div id="autoresList" style="display: flex; flex-direction: column; gap: 8px;">
+          <p style="color: var(--muted); font-size: 13.5px;">Carregando autores...</p>
+        </div>
+      </div>
+    </div>
   </div>
 
   <script>
@@ -495,6 +543,7 @@
     const CLOUDINARY_UPLOAD_PRESET = "figtree_catalogo";
 
     let catalogItems = [];
+    let autoresListData = [];
     let currentFilter = "todos";
 
     const catalogList = document.getElementById("catalogList");
@@ -509,6 +558,18 @@
     const itemDetalheInput = document.getElementById("itemDetalhe");
     const itemProdutoIdInput = document.getElementById("itemProdutoId");
     const materialCapaGroup = document.getElementById("materialCapaGroup");
+    const itemAutorIdInput = document.getElementById("itemAutorId");
+    const autorCapaGroup = document.getElementById("autorCapaGroup");
+    const autorForm = document.getElementById("autorForm");
+    const autorIdInput = document.getElementById("autorId");
+    const autorNomeInput = document.getElementById("autorNome");
+    const autorPercentualInput = document.getElementById("autorPercentual");
+    const autorPixInput = document.getElementById("autorPix");
+    const autorAtivoInput = document.getElementById("autorAtivo");
+    const saveAutorBtn = document.getElementById("saveAutorBtn");
+    const cancelAutorBtn = document.getElementById("cancelAutorBtn");
+    const autoresListEl = document.getElementById("autoresList");
+    const autorStatus = document.getElementById("autorStatus");
     const detalheGroup = document.getElementById("detalheGroup");
     const itemImagemUrlInput = document.getElementById("itemImagemUrl");
     const itemThumbUrlInput = document.getElementById("itemThumbUrl");
@@ -545,6 +606,7 @@
       detalheGroup.style.display = isMiolo ? "block" : "none";
       extraImagesGroup.style.display = isMiolo ? "none" : "block";
       if (materialCapaGroup) materialCapaGroup.style.display = isMiolo ? "none" : "block";
+      if (autorCapaGroup) autorCapaGroup.style.display = isMiolo ? "none" : "block";
     }
     itemTipoInput.addEventListener("change", updateDetalheVisibility);
 
@@ -747,6 +809,11 @@
         const materialBadge = tipo === "capa"
           ? `<span class="badge badge-capa">${prodId === "caderno_14x9_offset" ? "Offset A5" : "Kraft"}</span>`
           : "";
+        const autorIdItem = String(item.ID_Autor || "").trim();
+        const autorObj = autorIdItem ? autoresListData.find(a => String(a.ID_Autor).trim() === autorIdItem) : null;
+        const autorBadge = (tipo === "capa" && autorIdItem)
+          ? `<span class="badge badge-miolo">Autor: ${autorObj ? autorObj.Nome_Autor + " (" + autorObj.Percentual_Royalty + "%)" : autorIdItem}</span>`
+          : "";
 
         const row = document.createElement("div");
         row.className = `catalog-item${isAtivo ? "" : " is-inactive"}`;
@@ -757,6 +824,7 @@
               <span>${item.Nome}</span>
               <span class="badge ${tipo === "miolo" ? "badge-miolo" : "badge-capa"}">${tipo}</span>
               ${materialBadge}
+              ${autorBadge}
               ${multiBadge}
               <span class="badge ${isAtivo ? "badge-ativo" : "badge-pausado"}">${isAtivo ? "Ativo" : "Pausado"}</span>
             </div>
@@ -786,6 +854,7 @@
       itemNomeInput.value = item.Nome || "";
       itemDetalheInput.value = item.Detalhe || "";
       itemProdutoIdInput.value = String(item.ID_Produto || "caderno_14x9_kraft").trim() || "caderno_14x9_kraft";
+      itemAutorIdInput.value = String(item.ID_Autor || "").trim();
       itemImagemUrlInput.value = imgs[0] || "";
       itemImagemUrl2Input.value = imgs[1] || "";
       itemImagemUrl3Input.value = imgs[2] || "";
@@ -804,6 +873,7 @@
       catalogForm.reset();
       itemIdInput.value = "";
       itemProdutoIdInput.value = "caderno_14x9_kraft";
+      itemAutorIdInput.value = "";
       itemOrdemInput.value = catalogItems.length + 1;
       updateDetalheVisibility();
       updatePreview("");
@@ -853,7 +923,8 @@
             thumb_url: itemThumbUrlInput.value.trim() || url1,
             ordem: Number(itemOrdemInput.value) || 1,
             ativo: itemAtivoInput.value,
-            id_produto: itemTipoInput.value === "capa" ? itemProdutoIdInput.value : ""
+            id_produto: itemTipoInput.value === "capa" ? itemProdutoIdInput.value : "",
+            id_autor: itemTipoInput.value === "capa" ? itemAutorIdInput.value : ""
           }
         };
         const res = await fetch(BACKEND_URL, { method: "POST", body: JSON.stringify(payload) });
@@ -901,7 +972,117 @@
       }
     }
 
+    function renderAutoresUI() {
+      const prevVal = itemAutorIdInput.value;
+      itemAutorIdInput.innerHTML = `<option value="">FigTree (Autoral — 0%)</option>`;
+      autoresListData.forEach(a => {
+        const opt = document.createElement("option");
+        opt.value = a.ID_Autor;
+        opt.textContent = `${a.Nome_Autor} (${a.Percentual_Royalty}%)${a.Ativo === "Não" ? " [Pausado]" : ""}`;
+        itemAutorIdInput.appendChild(opt);
+      });
+      itemAutorIdInput.value = prevVal;
+
+      if (autoresListData.length === 0) {
+        autoresListEl.innerHTML = `<p style="color: var(--muted); font-size: 13.5px;">Nenhum autor licenciado cadastrado ainda. Todas as capas estão como <strong>FigTree (Autoral)</strong>.</p>`;
+        return;
+      }
+      autoresListEl.innerHTML = "";
+      autoresListData.forEach(a => {
+        const div = document.createElement("div");
+        div.className = `catalog-item${a.Ativo === "Não" ? " is-inactive" : ""}`;
+        div.style.gridTemplateColumns = "1fr auto";
+        div.innerHTML = `
+          <div class="item-meta">
+            <div class="item-title">
+              <span>${a.Nome_Autor}</span>
+              <span class="badge badge-miolo">${a.Percentual_Royalty}%</span>
+              <span class="badge ${a.Ativo === "Não" ? "badge-pausado" : "badge-ativo"}">${a.Ativo === "Não" ? "Pausado" : "Ativo"}</span>
+            </div>
+            <div class="item-sub">ID: <code>${a.ID_Autor}</code>${a.Chave_Pix ? " • Pix: " + a.Chave_Pix : ""}</div>
+          </div>
+          <div class="item-actions">
+            <button type="button" class="btn-sm" data-autor-edit>Editar</button>
+            <button type="button" class="btn-sm danger" data-autor-del>Excluir</button>
+          </div>
+        `;
+        div.querySelector("[data-autor-edit]").addEventListener("click", () => {
+          autorIdInput.value = a.ID_Autor;
+          autorNomeInput.value = a.Nome_Autor;
+          autorPercentualInput.value = a.Percentual_Royalty;
+          autorPixInput.value = a.Chave_Pix || "";
+          autorAtivoInput.value = a.Ativo === "Não" ? "Não" : "Sim";
+          cancelAutorBtn.style.display = "inline-block";
+        });
+        div.querySelector("[data-autor-del]").addEventListener("click", async () => {
+          if (!confirm(`Excluir o autor "${a.Nome_Autor}"?`)) return;
+          const r = await fetch(BACKEND_URL, { method: "POST", body: JSON.stringify({ action: "excluir_autor", id_autor: a.ID_Autor }) });
+          const d = await r.json();
+          if (d.success) {
+            showStatus(autorStatus, "Autor excluído!", true);
+            await loadAutores();
+            renderList();
+          } else {
+            showStatus(autorStatus, "Erro: " + (d.error || ""), false);
+          }
+        });
+        autoresListEl.appendChild(div);
+      });
+    }
+
+    async function loadAutores() {
+      try {
+        const res = await fetch(BACKEND_URL, { method: "POST", body: JSON.stringify({ action: "get_autores" }) });
+        const data = await res.json();
+        if (data.success && Array.isArray(data.autores)) {
+          autoresListData = data.autores;
+          renderAutoresUI();
+          renderList();
+        }
+      } catch (err) {
+        autoresListEl.innerHTML = `<p style="color:#721c24; font-size:13px;">Erro ao carregar autores: ${err.message}</p>`;
+      }
+    }
+
+    cancelAutorBtn.addEventListener("click", () => {
+      autorForm.reset();
+      autorIdInput.value = "";
+      autorPercentualInput.value = "15";
+      cancelAutorBtn.style.display = "none";
+    });
+
+    autorForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      saveAutorBtn.disabled = true;
+      try {
+        const payload = {
+          action: "salvar_autor",
+          autor: {
+            id_autor: autorIdInput.value.trim(),
+            nome_autor: autorNomeInput.value.trim(),
+            percentual_royalty: parseFloat(autorPercentualInput.value) || 0,
+            chave_pix: autorPixInput.value.trim(),
+            ativo: autorAtivoInput.value
+          }
+        };
+        const res = await fetch(BACKEND_URL, { method: "POST", body: JSON.stringify(payload) });
+        const data = await res.json();
+        if (!data.success) throw new Error(data.error || "Erro ao salvar autor.");
+        showStatus(autorStatus, "Autor salvo com sucesso!", true);
+        autorForm.reset();
+        autorIdInput.value = "";
+        autorPercentualInput.value = "15";
+        cancelAutorBtn.style.display = "none";
+        await loadAutores();
+      } catch (err) {
+        showStatus(autorStatus, "Erro: " + err.message, false);
+      } finally {
+        saveAutorBtn.disabled = false;
+      }
+    });
+
     loadCatalog();
+    loadAutores();
   </script>
 </body>
 </html>

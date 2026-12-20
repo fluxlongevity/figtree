@@ -650,6 +650,11 @@
       </div>
     </section>
 
+    <section id="royaltiesSummaryBox" style="display: none; margin-bottom: 18px; padding: 14px 18px; background: #fffaf2; border: 1px solid rgba(82, 48, 30, 0.14); border-radius: 14px;">
+      <div style="font-size: 12px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px;">Royalties a Pagar por Autor (Pedidos Pagos)</div>
+      <div id="royaltiesSummaryContent" style="display: flex; flex-wrap: wrap; gap: 10px;"></div>
+    </section>
+
     <!-- Control Bar -->
     <section class="control-bar">
       <nav class="tabs" id="statusTabs">
@@ -818,8 +823,68 @@
     let stateFicha = [];
     let stateGrade = [];
     let stateCatalogItems = [];
+    let stateAutores = [];
     let custoProdUnitario = 0;
     let custoProdPorProduto = {};
+
+    function obterRoyaltiesPedido(o) {
+      if (!stateAutores || stateAutores.length === 0) return { total: 0, porAutor: [] };
+      const qtdTotal = parseInt(o.Qtd_Total) || 0;
+      const itensStr = String(o.Itens || "").trim();
+      if (!itensStr || qtdTotal <= 0) return { total: 0, porAutor: [] };
+
+      const valorProdutos = safeParseFloat(o.Valor_Produtos) || 0;
+      const cupomDesc = safeParseFloat(o.Cupom_Desconto_Valor) || 0;
+      const valorFrete = safeParseFloat(o.Valor_Frete) || 0;
+      const totalGeral = safeParseFloat(o.Total_Geral) || 0;
+      // Base líquida proporcional: desconta kit (já embutido em Valor_Produtos) e cupom de produto (sem descontar frete)
+      const baseViaTotal = totalGeral > 0 ? Math.max(0, totalGeral - valorFrete) : Math.max(0, valorProdutos - cupomDesc);
+      const baseLiquida = Math.min(valorProdutos, baseViaTotal);
+      const precoEfetivoUnit = baseLiquida / qtdTotal;
+
+      const parts = itensStr.split(/\s*(?:,|\n)\s*/).filter(Boolean);
+      const mapAutor = {};
+      let totalRoyalty = 0;
+
+      for (const raw of parts) {
+        const clean = raw.replace(/^\d+\.\s*/, "").trim();
+        const m = clean.match(/^(\d+)\s*x\s*(.+?)(?:\s*-\s*miolo:.*)?$/i);
+        if (!m) continue;
+        const qty = parseInt(m[1], 10) || 0;
+        const coverName = m[2].trim().toLowerCase();
+        if (qty <= 0) continue;
+
+        const catItem = stateCatalogItems.find(
+          c => String(c.Tipo || "").trim().toLowerCase() === "capa" &&
+               String(c.Nome || "").trim().toLowerCase() === coverName
+        );
+        const autorId = catItem ? String(catItem.ID_Autor || "").trim() : "";
+        if (!autorId) continue;
+
+        const autorObj = stateAutores.find(a => String(a.ID_Autor || "").trim() === autorId && a.Ativo !== "Não");
+        if (!autorObj) continue;
+
+        const pct = safeParseFloat(autorObj.Percentual_Royalty) || 0;
+        if (pct <= 0) continue;
+
+        const val = qty * precoEfetivoUnit * (pct / 100);
+        if (!mapAutor[autorId]) {
+          mapAutor[autorId] = {
+            id: autorId,
+            nome: autorObj.Nome_Autor || autorId,
+            percentual: pct,
+            qtd: 0,
+            valor: 0,
+            chavePix: autorObj.Chave_Pix || ""
+          };
+        }
+        mapAutor[autorId].qtd += qty;
+        mapAutor[autorId].valor += val;
+        totalRoyalty += val;
+      }
+
+      return { total: totalRoyalty, porAutor: Object.values(mapAutor) };
+    }
 
     function obterCustoProducaoPedido(o) {
       const qtdTotal = parseInt(o.Qtd_Total) || 0;
@@ -968,7 +1033,8 @@
         custoEmb += custoAdicionalFulfillment;
       }
       
-      return totalGeral - custoProd - custoEmb - freteCusto;
+      const royalties = obterRoyaltiesPedido(o);
+      return totalGeral - custoProd - custoEmb - freteCusto - royalties.total;
     }
 
     function formatarDataBR(dataVal) {
@@ -1114,7 +1180,7 @@
       try {
         // Busca dados de custos e catálogo em paralelo
         try {
-          const [resCustos, resCatalogo] = await Promise.all([
+          const [resCustos, resCatalogo, resAutores] = await Promise.all([
             fetch(BACKEND_URL, {
               method: "POST",
               body: JSON.stringify({ action: "get_custos_data" })
@@ -1122,6 +1188,10 @@
             fetch(BACKEND_URL, {
               method: "POST",
               body: JSON.stringify({ action: "get_catalogo" })
+            }),
+            fetch(BACKEND_URL, {
+              method: "POST",
+              body: JSON.stringify({ action: "get_autores" })
             })
           ]);
 
@@ -1152,6 +1222,13 @@
             const dataCatalogo = await resCatalogo.json();
             if (dataCatalogo.success && Array.isArray(dataCatalogo.items)) {
               stateCatalogItems = dataCatalogo.items;
+            }
+          }
+
+          if (resAutores && resAutores.ok) {
+            const dataAutores = await resAutores.json();
+            if (dataAutores.success && Array.isArray(dataAutores.autores)) {
+              stateAutores = dataAutores.autores;
             }
           }
         } catch (cErr) {
@@ -1246,6 +1323,37 @@
       // 11. Lucro Líquido Real Total (pedidos pagos)
       const lucroTotal = pagosList.reduce((sum, o) => sum + obterLucroLiquido(o), 0);
       kpiLucroLiquidoReal.textContent = currency.format(lucroTotal);
+
+      // 12. Resumo de Royalties a Pagar por Autor (pedidos pagos)
+      const royBox = document.getElementById("royaltiesSummaryBox");
+      const royContent = document.getElementById("royaltiesSummaryContent");
+      if (royBox && royContent) {
+        const totalsByAutor = {};
+        pagosList.forEach(o => {
+          const r = obterRoyaltiesPedido(o);
+          r.porAutor.forEach(item => {
+            if (!totalsByAutor[item.id]) {
+              totalsByAutor[item.id] = { ...item };
+            } else {
+              totalsByAutor[item.id].qtd += item.qtd;
+              totalsByAutor[item.id].valor += item.valor;
+            }
+          });
+        });
+        const list = Object.values(totalsByAutor);
+        if (list.length === 0) {
+          royBox.style.display = "none";
+        } else {
+          royBox.style.display = "block";
+          royContent.innerHTML = list.map(a => `
+            <div style="background: #fff; border: 1px solid rgba(82,48,30,0.12); border-radius: 10px; padding: 8px 12px; font-size: 13px;">
+              <strong>${a.nome}</strong> <span style="color: var(--muted);">(${a.percentual}% • ${a.qtd} un.)</span>:
+              <strong style="color: #8a4b25;">${currency.format(a.valor)}</strong>
+              ${a.chavePix ? `<div style="font-size: 11px; color: var(--muted);">Pix: ${a.chavePix}</div>` : ""}
+            </div>
+          `).join("");
+        }
+      }
     }
 
     function renderOrders() {
@@ -1498,6 +1606,15 @@
                 <span>${currency.format(safeParseFloat(o.Superfrete_Custo_Estimado))}</span>
               </div>
               ` : "")}
+              ${(() => {
+                const roy = obterRoyaltiesPedido(o);
+                if (!roy || roy.total <= 0) return "";
+                return roy.porAutor.map(r => `
+                <div class="price-row" style="color: #8a4b25;">
+                  <span>Royalty (${r.nome} ${r.percentual}%):</span>
+                  <span>${currency.format(r.valor)}</span>
+                </div>`).join("");
+              })()}
               <div class="price-row" style="font-weight: 700; color: ${obterLucroLiquido(o) >= 0 ? 'var(--status-pago)' : 'var(--status-cancelado)'};">
                 <span>Lucro Real:</span>
                 <span>${currency.format(obterLucroLiquido(o))}</span>

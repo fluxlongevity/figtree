@@ -367,6 +367,24 @@ function doPost(e) {
         .setMimeType(ContentService.MimeType.JSON);
     }
 
+    if (action === "get_autores") {
+      const response = getAutores();
+      return ContentService.createTextOutput(JSON.stringify(response))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+
+    if (action === "salvar_autor") {
+      const response = salvarAutor(requestData.autor);
+      return ContentService.createTextOutput(JSON.stringify(response))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+
+    if (action === "excluir_autor") {
+      const response = excluirAutor(requestData.id_autor);
+      return ContentService.createTextOutput(JSON.stringify(response))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+
     if (action === "salvar_voto_capas") {
       const response = salvarVotoCapas(requestData);
       return ContentService.createTextOutput(JSON.stringify(response))
@@ -4114,6 +4132,113 @@ function criarAbasFinanceiroEFichaTecnica() {
 }
 
 // ============================================================
+// CRUD DE AUTORES / ROYALTIES DE CAPAS LICENCIADAS
+// ============================================================
+
+function obterPlanilhaAutores(ss) {
+  let sheet = ss.getSheetByName("Autores");
+  if (!sheet) {
+    sheet = ss.insertSheet("Autores");
+    const headers = ["ID_Autor", "Nome_Autor", "Percentual_Royalty", "Ativo", "Chave_Pix"];
+    sheet.appendRow(headers);
+    sheet.getRange(1, 1, 1, headers.length).setFontWeight("bold").setBackground("#d7c5b2");
+  }
+  return sheet;
+}
+
+function getAutores() {
+  const spreadsheetId = getSpreadsheetId();
+  let ss = null;
+  try { ss = SpreadsheetApp.getActiveSpreadsheet(); } catch (e) {}
+  if (!ss) ss = SpreadsheetApp.openById(spreadsheetId);
+
+  const sheet = obterPlanilhaAutores(ss);
+  const data = sheet.getDataRange().getValues();
+  if (data.length <= 1) return { success: true, autores: [] };
+  const headers = data[0];
+  const autores = [];
+  for (let i = 1; i < data.length; i++) {
+    const obj = {};
+    headers.forEach((h, idx) => { obj[h] = data[i][idx]; });
+    if (!obj.ID_Autor && !obj.Nome_Autor) continue;
+    obj.Percentual_Royalty = parseFloat(obj.Percentual_Royalty) || 0;
+    obj.Ativo = String(obj.Ativo || "Sim").trim() === "Não" ? "Não" : "Sim";
+    autores.push(obj);
+  }
+  return { success: true, autores: autores };
+}
+
+function salvarAutor(autorData) {
+  if (!autorData || !autorData.nome_autor) {
+    return { success: false, error: "Nome do autor é obrigatório." };
+  }
+  const spreadsheetId = getSpreadsheetId();
+  let ss = null;
+  try { ss = SpreadsheetApp.getActiveSpreadsheet(); } catch (e) {}
+  if (!ss) ss = SpreadsheetApp.openById(spreadsheetId);
+
+  const sheet = obterPlanilhaAutores(ss);
+  const data = sheet.getDataRange().getValues();
+  const headers = data[0];
+  const idIdx = headers.indexOf("ID_Autor");
+
+  const nome = String(autorData.nome_autor).trim();
+  let idAutor = String(autorData.id_autor || "").trim().toLowerCase().replace(/[^a-z0-9_]+/g, "_").replace(/^_|_$/g, "");
+  if (!idAutor) {
+    idAutor = nome.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") || ("autor_" + Date.now());
+  }
+  const percentual = Math.max(0, Math.min(100, parseFloat(autorData.percentual_royalty) || 0));
+  const ativo = autorData.ativo === "Não" ? "Não" : "Sim";
+  const chavePix = String(autorData.chave_pix || "").trim();
+
+  const rowValues = headers.map(h => {
+    switch (h) {
+      case "ID_Autor": return idAutor;
+      case "Nome_Autor": return nome;
+      case "Percentual_Royalty": return percentual;
+      case "Ativo": return ativo;
+      case "Chave_Pix": return chavePix;
+      default: return "";
+    }
+  });
+
+  let foundRowIdx = -1;
+  for (let i = 1; i < data.length; i++) {
+    if (String(data[i][idIdx]).trim().toLowerCase() === idAutor.toLowerCase()) {
+      foundRowIdx = i + 1;
+      break;
+    }
+  }
+  if (foundRowIdx !== -1) {
+    sheet.getRange(foundRowIdx, 1, 1, rowValues.length).setValues([rowValues]);
+  } else {
+    sheet.appendRow(rowValues);
+  }
+  return { success: true, id_autor: idAutor };
+}
+
+function excluirAutor(idAutor) {
+  if (!idAutor) return { success: false, error: "ID do autor inválido." };
+  const spreadsheetId = getSpreadsheetId();
+  let ss = null;
+  try { ss = SpreadsheetApp.getActiveSpreadsheet(); } catch (e) {}
+  if (!ss) ss = SpreadsheetApp.openById(spreadsheetId);
+
+  const sheet = obterPlanilhaAutores(ss);
+  const data = sheet.getDataRange().getValues();
+  const headers = data[0];
+  const idIdx = headers.indexOf("ID_Autor");
+  const query = String(idAutor).trim().toLowerCase();
+  for (let i = 1; i < data.length; i++) {
+    if (String(data[i][idIdx]).trim().toLowerCase() === query) {
+      sheet.deleteRow(i + 1);
+      return { success: true };
+    }
+  }
+  return { success: false, error: "Autor não encontrado." };
+}
+
+// ============================================================
 // CRUD DO CATÁLOGO DE CADERNOS (CAPAS E MIOLOS)
 // ============================================================
 
@@ -4133,7 +4258,7 @@ function obterPlanilhaCatalogo(ss) {
   let sheet = ss.getSheetByName("Catalogo");
   if (!sheet) {
     sheet = ss.insertSheet("Catalogo");
-    const headers = ["ID", "Tipo", "Nome", "Detalhe", "Imagem_URL", "Thumb_URL", "Ordem", "Ativo", "ID_Produto"];
+    const headers = ["ID", "Tipo", "Nome", "Detalhe", "Imagem_URL", "Thumb_URL", "Ordem", "Ativo", "ID_Produto", "ID_Autor"];
     sheet.appendRow(headers);
 
     const seedRows = [];
@@ -4168,14 +4293,19 @@ function obterPlanilhaCatalogo(ss) {
     miolosSeed.forEach(r => seedRows.push(r));
 
     sheet.getRange(2, 1, seedRows.length, headers.length).setValues(
-      seedRows.map(r => [...r, r[1] === "capa" ? "caderno_14x9_kraft" : ""])
+      seedRows.map(r => [...r, r[1] === "capa" ? "caderno_14x9_kraft" : "", ""])
     );
   } else {
-    // Garante compatibilidade com planilhas Catalogo antigas sem a coluna ID_Produto
-    const lastCol = Math.max(sheet.getLastColumn(), 1);
+    // Garante compatibilidade com planilhas Catalogo antigas sem as colunas ID_Produto / ID_Autor
+    let lastCol = Math.max(sheet.getLastColumn(), 1);
     const existingHeaders = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
     if (existingHeaders.indexOf("ID_Produto") === -1) {
-      sheet.getRange(1, lastCol + 1).setValue("ID_Produto");
+      lastCol++;
+      sheet.getRange(1, lastCol).setValue("ID_Produto");
+    }
+    if (existingHeaders.indexOf("ID_Autor") === -1) {
+      lastCol++;
+      sheet.getRange(1, lastCol).setValue("ID_Autor");
     }
   }
   return sheet;
@@ -4225,6 +4355,7 @@ function getCatalogo() {
     obj.Ordem = Number(obj.Ordem) || i;
     if (String(obj.Tipo || "").trim().toLowerCase() === "capa") {
       obj.ID_Produto = String(obj.ID_Produto || "caderno_14x9_kraft").trim() || "caderno_14x9_kraft";
+      obj.ID_Autor = String(obj.ID_Autor || "").trim();
     }
     items.push(obj);
   }
@@ -4244,7 +4375,8 @@ function getCatalogo() {
         src: String(item.Imagem_URL || ""),
         thumbSrc: String(item.Thumb_URL || item.Imagem_URL || ""),
         order: item.Ordem,
-        produtoId: String(item.ID_Produto || "caderno_14x9_kraft").trim() || "caderno_14x9_kraft"
+        produtoId: String(item.ID_Produto || "caderno_14x9_kraft").trim() || "caderno_14x9_kraft",
+        idAutor: String(item.ID_Autor || "").trim()
       });
     } else if (tipo === "miolo") {
       interiors.push({
@@ -4278,6 +4410,7 @@ function salvarItemCatalogo(itemData) {
   const ordem = parseInt(itemData.ordem, 10) || data.length;
   const ativo = itemData.ativo === "Não" ? "Não" : "Sim";
   const idProduto = tipo === "capa" ? (String(itemData.id_produto || "caderno_14x9_kraft").trim() || "caderno_14x9_kraft") : "";
+  const idAutor = tipo === "capa" ? String(itemData.id_autor || "").trim() : "";
 
   let itemId = String(itemData.id || "").trim();
   if (!itemId) {
@@ -4295,6 +4428,7 @@ function salvarItemCatalogo(itemData) {
       case "Ordem": return ordem;
       case "Ativo": return ativo;
       case "ID_Produto": return idProduto;
+      case "ID_Autor": return idAutor;
       default: return "";
     }
   });
