@@ -1802,15 +1802,15 @@
       const fixedPrices = {
         1: 15,
         2: 28,
-        3: 45,
+        3: 42,
         4: 45,
-        5: 60,
-        6: 75,
-        7: 90,
+        5: 56,
+        6: 66,
+        7: 75,
         8: 79,
-        9: 94,
-        10: 109,
-        11: 124,
+        9: 88,
+        10: 97,
+        11: 105,
         12: 109
       };
       
@@ -2245,14 +2245,14 @@
       } else if (totalQtyNormais === 2) {
         noteText = "Promoção aplicada nos normais: Kit 2 (R$ 14,00 por caderninho). Adicione mais 2 normais e aproveite o Kit com 4 por R$ 45!";
       } else if (totalQtyNormais === 3) {
-        noteText = "Dica: Adicione mais 1 caderno normal e leve o Kit com 4 pelo mesmo preço (R$ 45)! É um caderno normal a mais grátis.";
+        noteText = "Dica: Adicione mais 1 caderno normal por apenas +R$ 3 e leve o Kit com 4 por R$ 45 (R$ 11,25 cada)!";
       } else if (totalQtyNormais === 4) {
         noteText = "Promoção aplicada nos normais: Kit 4 (R$ 11,25 por caderninho). Leve mais cadernos e economize ainda mais!";
       } else if (totalQtyNormais >= 5 && totalQtyNormais <= 7) {
         const falta = 8 - totalQtyNormais;
         const txtFalta = falta === 1 ? "mais 1 caderno normal" : `mais ${falta} cadernos normais`;
         if (totalQtyNormais === 7) {
-          noteText = `Dica: Adicione mais 1 caderno normal e leve o Kit com 8 pagando R$ 11,00 a MENOS (R$ 79 pelo Kit 8 vs R$ 90 por 7 cadernos)!`;
+          noteText = `Dica: Adicione mais 1 caderno normal por apenas +R$ 4 e leve o Kit com 8 por R$ 79 (R$ 9,88 cada)!`;
         } else {
           noteText = `Selecione ${txtFalta} para atingir o Kit com 8 por R$ 79 e economize muito no custo unitário (R$ 9,88 por caderninho)!`;
         }
@@ -2262,7 +2262,7 @@
         const falta = 12 - totalQtyNormais;
         const txtFalta = falta === 1 ? "mais 1 caderno normal" : `mais ${falta} cadernos normais`;
         if (totalQtyNormais === 11) {
-          noteText = `Dica: Adicione mais 1 caderno normal e leve o Kit com 12 pagando R$ 15,00 a MENOS (R$ 109 pelo Kit 12 vs R$ 124 por 11 cadernos)!`;
+          noteText = `Dica: Adicione mais 1 caderno normal por apenas +R$ 4 e leve o Kit com 12 por R$ 109 (R$ 9,08 cada)!`;
         } else {
           noteText = `Selecione ${txtFalta} para atingir o Kit com 12 por R$ 109 e tenha o melhor custo-benefício (R$ 9,08 por caderninho)!`;
         }

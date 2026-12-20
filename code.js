@@ -541,16 +541,18 @@ function calcularFrete(cepDestino, quantidade, extraParams = {}) {
   // Filtrar serviços bem-sucedidos
   let valorProdutos = parseFloat(extraParams.valor_produtos);
   if (isNaN(valorProdutos) || valorProdutos <= 0) {
-    const kits = Math.floor(qty / 4);
-    const resto = qty % 4;
-    valorProdutos = kits * 45;
-    if (resto === 3) valorProdutos += 40;
-    else if (resto === 2) valorProdutos += 28;
-    else if (resto === 1) valorProdutos += 15;
+    const fixedPrices = {
+      1: 15, 2: 28, 3: 42, 4: 45, 5: 56, 6: 66,
+      7: 75, 8: 79, 9: 88, 10: 97, 11: 105, 12: 109
+    };
+    const kits12 = Math.floor(qty / 12);
+    const resto = qty % 12;
+    valorProdutos = kits12 * 109 + (resto > 0 ? fixedPrices[resto] : 0);
   }
 
   const custos = obterCustosDynamic(ss, caixa, qty);
-  const lucroBruto = valorProdutos - (qty * custos.custoCadernoUnitario) - custos.custoCaixa - custos.custoExtras;
+  const custoMaoDeObra = qty * 1.87;
+  const lucroBruto = valorProdutos - (qty * custos.custoCadernoUnitario) - custoMaoDeObra - custos.custoCaixa - custos.custoExtras;
 
   const services = [];
   if (Array.isArray(responseData)) {
