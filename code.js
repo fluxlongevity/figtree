@@ -567,6 +567,8 @@ function calcularFrete(cepDestino, quantidade, extraParams = {}) {
           name: isEligibleFree ? (service.name + " (Grátis)") : service.name,
           price: isEligibleFree ? 0 : (finalPrice + discountAmount),
           discountPrice: isEligibleFree ? 0 : finalPrice,
+          originalPrice: finalPrice,
+          originalDiscount: discountAmount,
           deliveryTime: service.delivery_time,
           error: null
         });
@@ -817,6 +819,8 @@ function salvarPedido(pedido) {
       case "Valor_Produtos": return pedido.valor_produtos || 0;
       case "Frete_Metodo": return pedido.frete_metodo || "";
       case "Valor_Frete": return pedido.valor_frete || 0;
+      case "Superfrete_Custo_Estimado": return pedido.superfrete_custo_estimado || 0;
+      case "Superfrete_Desconto_Estimado": return pedido.superfrete_desconto_estimado || 0;
       case "Total_Geral": return pedido.total_geral || 0;
       case "Observacoes": return pedido.observacoes || "";
       case "Status": return "Pendente de Pagamento";

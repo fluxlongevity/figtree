@@ -5662,6 +5662,8 @@ line-height: 1.15;
             id: service.id,
             name: service.name,
             price: finalPrice,
+            originalPrice: service.originalPrice !== undefined ? service.originalPrice : finalPrice,
+            originalDiscount: service.originalDiscount || 0,
             deliveryTime: service.deliveryTime
           };
         }
@@ -5671,6 +5673,8 @@ line-height: 1.15;
             id: service.id,
             name: service.name,
             price: finalPrice,
+            originalPrice: service.originalPrice !== undefined ? service.originalPrice : finalPrice,
+            originalDiscount: service.originalDiscount || 0,
             deliveryTime: service.deliveryTime
           };
           if (selectedShipping.id === "LOCAL_GRATIS") {
@@ -5728,6 +5732,8 @@ line-height: 1.15;
                 id: matching.id,
                 name: matching.name,
                 price: matching.discountPrice || matching.price,
+                originalPrice: matching.originalPrice !== undefined ? matching.originalPrice : (matching.discountPrice || matching.price),
+                originalDiscount: matching.originalDiscount || 0,
                 deliveryTime: matching.deliveryTime
               };
             }
@@ -5962,6 +5968,8 @@ line-height: 1.15;
         valor_produtos: productTotal,
         frete_metodo: selectedShipping.name,
         valor_frete: selectedShipping.price,
+        superfrete_custo_estimado: selectedShipping.originalPrice || 0,
+        superfrete_desconto_estimado: selectedShipping.originalDiscount || 0,
         total_geral: grandTotal,
         observacoes: document.getElementById("notes").value.trim(),
         pix_payload: generatePixCopiaCola(grandTotal),

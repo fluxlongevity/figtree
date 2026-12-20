@@ -910,10 +910,13 @@
       
       let custoEmb = obterCustoEmbalagem(qtd, isLocal);
       
-      // Se tiver frete pago real (etiqueta emitida), usamos ele. Caso contrário, usamos o frete cobrado do cliente como estimativa de custo.
+      // Prioridade de custo de frete: 1) Frete pago real (etiqueta emitida), 2) Frete cobrado do cliente, 3) Frete estimado absorvido (frete grátis antes da emissão).
       const freteCobrado = safeParseFloat(o.Valor_Frete);
       const fretePago = safeParseFloat(o.Valor_Frete_Pago);
-      const freteCusto = !isLocal ? (fretePago > 0 ? fretePago : freteCobrado) : 0;
+      const freteEstimado = safeParseFloat(o.Superfrete_Custo_Estimado);
+      const freteCusto = !isLocal
+        ? (fretePago > 0 ? fretePago : (freteCobrado > 0 ? freteCobrado : freteEstimado))
+        : 0;
       
       if (!isLocal && freteCusto > 0) {
         const insFita = stateInsumos.find(i => i.ID_Insumo.trim() === 'fita_crepe_kraft_ 48x50');
@@ -1447,7 +1450,12 @@
                 <span>Frete Pago (Real):</span>
                 <span>${currency.format(safeParseFloat(o.Valor_Frete_Pago))}</span>
               </div>
-              ` : ""}
+              ` : (!String(o.Frete_Metodo || "").toLowerCase().includes("local") && safeParseFloat(o.Superfrete_Custo_Estimado) > 0 && safeParseFloat(o.Valor_Frete) === 0 ? `
+              <div class="price-row" style="color: var(--muted);">
+                <span>Frete Absorvido (Estimado):</span>
+                <span>${currency.format(safeParseFloat(o.Superfrete_Custo_Estimado))}</span>
+              </div>
+              ` : "")}
               <div class="price-row" style="font-weight: 700; color: ${obterLucroLiquido(o) >= 0 ? 'var(--status-pago)' : 'var(--status-cancelado)'};">
                 <span>Lucro Real:</span>
                 <span>${currency.format(obterLucroLiquido(o))}</span>
