@@ -555,7 +555,7 @@
         <div class="form-group" style="min-width: 260px; margin: 0;">
           <label for="fichaProdutoSelect">Modelo / Material da Capa</label>
           <select id="fichaProdutoSelect" onchange="renderFichaTable()">
-            <option value="caderno_14x9">Caderno 14×9 — Capa Kraft 240g (A4)</option>
+            <option value="caderno_14x9_kraft">Caderno 14×9 — Capa Kraft 240g (A4)</option>
             <option value="caderno_14x9_offset">Caderno 14×9 — Capa Offset Chambril 240g (A5)</option>
           </select>
         </div>
@@ -876,14 +876,14 @@
 
     function getSelectedFichaProduto() {
       const sel = document.getElementById("fichaProdutoSelect");
-      return sel ? sel.value : "caderno_14x9";
+      return sel ? sel.value : "caderno_14x9_kraft";
     }
 
     function renderFichaTable() {
       const tbody = document.getElementById("fichaTableBody");
       tbody.innerHTML = "";
       const prodId = getSelectedFichaProduto();
-      const fichaFiltrada = stateFicha.filter(item => String(item.ID_Produto || "caderno_14x9").trim() === prodId);
+      const fichaFiltrada = stateFicha.filter(item => String(item.ID_Produto || "caderno_14x9_kraft").trim() === prodId);
 
       if (fichaFiltrada.length === 0) {
         tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: var(--muted); padding: 20px;">Ficha técnica vazia para este material.</td></tr>`;

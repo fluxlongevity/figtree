@@ -607,7 +607,7 @@ function obterCustosDynamic(ss, caixa, qty) {
   const fichaData = readSheetAsJSON(sheetFicha);
   let custoCadernoUnitario = 0;
   fichaData.forEach(item => {
-    if (item.ID_Produto === "caderno_14x9") {
+    if (item.ID_Produto === "caderno_14x9_kraft" || item.ID_Produto === "caderno_14x9") {
       const insumo = insumosMap[item.ID_Insumo];
       const insumoCost = insumo ? insumo.custo : 0;
       custoCadernoUnitario += (parseFloat(item.Quantidade_Consumida) || 0) * insumoCost;
@@ -2982,12 +2982,12 @@ function obterPlanilhaFichaTecnica(ss) {
     const headers = ["ID_Produto", "ID_Insumo", "Quantidade_Consumida"];
     sheet.appendRow(headers);
     
-    // Insere consumo padrão para o caderno_14x9
+    // Insere consumo padrão para caderno_14x9_kraft e caderno_14x9_offset
     const defaultFicha = [
-      ["caderno_14x9", "papel_a4_marfim", 7.5],
-      ["caderno_14x9", "papel_kraft_240g", 0.5],
-      ["caderno_14x9", "grampos_26_8", 2.0],
-      ["caderno_14x9", "tinta", 31.0],
+      ["caderno_14x9_kraft", "papel_a4_marfim", 7.5],
+      ["caderno_14x9_kraft", "papel_kraft_240g", 0.5],
+      ["caderno_14x9_kraft", "grampos_26_8", 2.0],
+      ["caderno_14x9_kraft", "tinta", 31.0],
       ["caderno_14x9_offset", "papel_a4_marfim", 7.5],
       ["caderno_14x9_offset", "papel_offset_240g_a5", 1.0],
       ["caderno_14x9_offset", "grampos_26_8", 2.0],
@@ -3221,7 +3221,7 @@ function salvarFichaTecnica(fichaData) {
   const prodIdx = headers.indexOf("ID_Produto");
   const insIdx = headers.indexOf("ID_Insumo");
   
-  const queryProd = String(fichaData.id_produto || "caderno_14x9").trim();
+  const queryProd = String(fichaData.id_produto || "caderno_14x9_kraft").trim();
   const queryIns = String(fichaData.id_insumo).trim();
   
   const rowValues = headers.map(header => {
@@ -3265,7 +3265,7 @@ function excluirItemFichaTecnica(prodId, insumoId) {
   const prodIdx = headers.indexOf("ID_Produto");
   const insIdx = headers.indexOf("ID_Insumo");
   
-  const queryProd = String(prodId || "caderno_14x9").trim();
+  const queryProd = String(prodId || "caderno_14x9_kraft").trim();
   const queryIns = String(insumoId).trim();
   
   for (let i = 1; i < data.length; i++) {
@@ -4087,7 +4087,7 @@ function criarAbasFinanceiroEFichaTecnica() {
       `=IF(E${i}="Débito"; D${i} * 0.018; 0)`,   // Taxa Débito (1.8%)
       `=IF(A${i}>0; Pedidos!AD${i}; 0)`,        // Custo Frete (Valor_Frete_Pago na coluna AD)
       `=IF(D${i}>0; I${i}/D${i}; 0)`,           // % Frete
-      `=IF(A${i}>0; Pedidos!P${i} * IFERROR(SUM(ARRAYFORMULA(IF(Ficha_Tecnica!$A$2:$A$100="caderno_14x9"; Ficha_Tecnica!$C$2:$C$100 * IFERROR(VLOOKUP(Ficha_Tecnica!$B$2:$B$100; Insumos!$A:$D; 4; FALSE); 0); 0))); 0); 0)`, // Custo Insumos dinâmico (Ficha_Tecnica x Insumos)
+      `=IF(A${i}>0; Pedidos!P${i} * IFERROR(SUM(ARRAYFORMULA(IF(Ficha_Tecnica!$A$2:$A$100="caderno_14x9_kraft"; Ficha_Tecnica!$C$2:$C$100 * IFERROR(VLOOKUP(Ficha_Tecnica!$B$2:$B$100; Insumos!$A:$D; 4; FALSE); 0); 0))); 0); 0)`, // Custo Insumos dinâmico (Ficha_Tecnica x Insumos)
       `=IF(D${i}>0; K${i}/D${i}; 0)`,           // % Insumos
       `=Pedidos!P${i} * 1.87`,                  // Mão de Obra (Qtd_Total * 1.87)
       `=IF(D${i}>0; M${i}/D${i}; 0)`,           // % Mão de Obra
@@ -4168,7 +4168,7 @@ function obterPlanilhaCatalogo(ss) {
     miolosSeed.forEach(r => seedRows.push(r));
 
     sheet.getRange(2, 1, seedRows.length, headers.length).setValues(
-      seedRows.map(r => [...r, r[1] === "capa" ? "caderno_14x9" : ""])
+      seedRows.map(r => [...r, r[1] === "capa" ? "caderno_14x9_kraft" : ""])
     );
   } else {
     // Garante compatibilidade com planilhas Catalogo antigas sem a coluna ID_Produto
@@ -4224,7 +4224,7 @@ function getCatalogo() {
     if (!obj.ID && !obj.Nome) continue;
     obj.Ordem = Number(obj.Ordem) || i;
     if (String(obj.Tipo || "").trim().toLowerCase() === "capa") {
-      obj.ID_Produto = String(obj.ID_Produto || "caderno_14x9").trim() || "caderno_14x9";
+      obj.ID_Produto = String(obj.ID_Produto || "caderno_14x9_kraft").trim() || "caderno_14x9_kraft";
     }
     items.push(obj);
   }
@@ -4244,7 +4244,7 @@ function getCatalogo() {
         src: String(item.Imagem_URL || ""),
         thumbSrc: String(item.Thumb_URL || item.Imagem_URL || ""),
         order: item.Ordem,
-        produtoId: String(item.ID_Produto || "caderno_14x9").trim() || "caderno_14x9"
+        produtoId: String(item.ID_Produto || "caderno_14x9_kraft").trim() || "caderno_14x9_kraft"
       });
     } else if (tipo === "miolo") {
       interiors.push({
@@ -4277,7 +4277,7 @@ function salvarItemCatalogo(itemData) {
   const thumbUrl = String(itemData.thumb_url || imagemUrl).trim();
   const ordem = parseInt(itemData.ordem, 10) || data.length;
   const ativo = itemData.ativo === "Não" ? "Não" : "Sim";
-  const idProduto = tipo === "capa" ? (String(itemData.id_produto || "caderno_14x9").trim() || "caderno_14x9") : "";
+  const idProduto = tipo === "capa" ? (String(itemData.id_produto || "caderno_14x9_kraft").trim() || "caderno_14x9_kraft") : "";
 
   let itemId = String(itemData.id || "").trim();
   if (!itemId) {

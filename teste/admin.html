@@ -842,7 +842,7 @@
           c => String(c.Tipo || "").trim().toLowerCase() === "capa" &&
                String(c.Nome || "").trim().toLowerCase() === coverName
         );
-        const prodId = (catItem && String(catItem.ID_Produto || "").trim()) || "caderno_14x9";
+        const prodId = (catItem && String(catItem.ID_Produto || "").trim()) || "caderno_14x9_kraft";
         const unitCost = custoProdPorProduto[prodId] !== undefined ? custoProdPorProduto[prodId] : custoProdUnitario;
         somaQtd += qty;
         totalCusto += qty * unitCost;
@@ -1135,14 +1135,16 @@
               // Calcula o custo unitário de produção separado por ID_Produto (Kraft vs Offset A5)
               custoProdPorProduto = {};
               stateFicha.forEach(item => {
-                const prodId = String(item.ID_Produto || "caderno_14x9").trim() || "caderno_14x9";
+                const prodId = String(item.ID_Produto || "caderno_14x9_kraft").trim() || "caderno_14x9_kraft";
                 const ins = stateInsumos.find(i => i.ID_Insumo === item.ID_Insumo);
                 const cost = ins ? (safeParseFloat(ins.Custo_Unitario_Atual) || 0) : 0;
                 custoProdPorProduto[prodId] = (custoProdPorProduto[prodId] || 0) + (safeParseFloat(item.Quantidade_Consumida) * cost);
               });
-              custoProdUnitario = custoProdPorProduto["caderno_14x9"] !== undefined
-                ? custoProdPorProduto["caderno_14x9"]
-                : (Object.values(custoProdPorProduto)[0] || 0);
+              custoProdUnitario = custoProdPorProduto["caderno_14x9_kraft"] !== undefined
+                ? custoProdPorProduto["caderno_14x9_kraft"]
+                : (custoProdPorProduto["caderno_14x9"] !== undefined
+                  ? custoProdPorProduto["caderno_14x9"]
+                  : (Object.values(custoProdPorProduto)[0] || 0));
             }
           }
 

@@ -413,7 +413,7 @@
           <div class="form-group" id="materialCapaGroup">
             <label for="itemProdutoId">Material da Capa (Ficha Técnica)</label>
             <select id="itemProdutoId">
-              <option value="caderno_14x9">Papel Kraft 240g (A4)</option>
+              <option value="caderno_14x9_kraft">Papel Kraft 240g (A4)</option>
               <option value="caderno_14x9_offset">Papel Offset Chambril 240g (A5 Cortado)</option>
             </select>
           </div>
@@ -743,7 +743,7 @@
         const thumbRaw = item.Thumb_URL || imgs[0] || "";
         const thumbSrc = thumbRaw.startsWith("assets/") ? `../${thumbRaw}` : thumbRaw;
         const multiBadge = imgs.length > 1 ? `<span class="badge badge-miolo">${imgs.length} fotos</span>` : "";
-        const prodId = String(item.ID_Produto || "caderno_14x9").trim();
+        const prodId = String(item.ID_Produto || "caderno_14x9_kraft").trim();
         const materialBadge = tipo === "capa"
           ? `<span class="badge badge-capa">${prodId === "caderno_14x9_offset" ? "Offset A5" : "Kraft"}</span>`
           : "";
@@ -785,7 +785,7 @@
       itemOrdemInput.value = item.Ordem || 1;
       itemNomeInput.value = item.Nome || "";
       itemDetalheInput.value = item.Detalhe || "";
-      itemProdutoIdInput.value = String(item.ID_Produto || "caderno_14x9").trim() || "caderno_14x9";
+      itemProdutoIdInput.value = String(item.ID_Produto || "caderno_14x9_kraft").trim() || "caderno_14x9_kraft";
       itemImagemUrlInput.value = imgs[0] || "";
       itemImagemUrl2Input.value = imgs[1] || "";
       itemImagemUrl3Input.value = imgs[2] || "";
@@ -803,7 +803,7 @@
       formTitle.textContent = "Novo Item";
       catalogForm.reset();
       itemIdInput.value = "";
-      itemProdutoIdInput.value = "caderno_14x9";
+      itemProdutoIdInput.value = "caderno_14x9_kraft";
       itemOrdemInput.value = catalogItems.length + 1;
       updateDetalheVisibility();
       updatePreview("");
