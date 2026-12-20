@@ -2941,7 +2941,7 @@ function obterPlanilhaInsumos(ss) {
       ["papel_kraft_240g", "Papel Kraft 240g/m²", "Folha", 1.00, 0],
       ["papel_offset_240g_a5", "Papel Offset Chambril 240g (A5 Cortado)", "Folha", 0.20, 0],
       ["grampos_26_8", "Grampos 26/8", "Unidade", 0.00316, 0],
-      ["tinta", "Tinta / Impressão", "Unidade", 0.17, 0],
+      ["tinta", "Tinta / Impressão", "Página", 0.01, 0],
       ["caixa_p", "Caixa de Papelão Pardo P (Até 5 cadernos)", "Unidade", 1.618, 0],
       ["caixa_m", "Caixa de Papelão Pardo M (Até 10 cadernos)", "Unidade", 1.20, 0]
     ];
@@ -2983,11 +2983,11 @@ function obterPlanilhaFichaTecnica(ss) {
       ["caderno_14x9", "papel_a4_marfim", 7.5],
       ["caderno_14x9", "papel_kraft_240g", 0.5],
       ["caderno_14x9", "grampos_26_8", 2.0],
-      ["caderno_14x9", "tinta", 1.0],
+      ["caderno_14x9", "tinta", 31.0],
       ["caderno_14x9_offset", "papel_a4_marfim", 7.5],
       ["caderno_14x9_offset", "papel_offset_240g_a5", 1.0],
       ["caderno_14x9_offset", "grampos_26_8", 2.0],
-      ["caderno_14x9_offset", "tinta", 1.0]
+      ["caderno_14x9_offset", "tinta", 31.0]
     ];
     defaultFicha.forEach(row => sheet.appendRow(row));
   }
