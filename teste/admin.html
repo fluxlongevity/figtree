@@ -1077,7 +1077,7 @@
       return selecionada ? selecionada.ID_Caixa.toUpperCase() : "FALLBACK P";
     }
 
-    function obterCustoFulfillmentPedido(o) {
+    function isOrderShippedWithCost(o) {
       const metodo = String(o.Frete_Metodo || "").trim();
       const isLocal = metodo.toLowerCase().includes("local");
       const freteCobrado = safeParseFloat(o.Valor_Frete);
@@ -1086,24 +1086,29 @@
       const freteCusto = !isLocal
         ? (fretePago > 0 ? fretePago : (freteCobrado > 0 ? freteCobrado : freteEstimado))
         : 0;
+      return !isLocal && freteCusto > 0;
+    }
 
-      if (isLocal || freteCusto <= 0) return 0;
+    function obterCustoTintaEtiquetaPedido(o) {
+      if (!isOrderShippedWithCost(o)) return 0;
+      const insTinta = stateInsumos.find(i => i.ID_Insumo.trim() === 'tinta');
+      const tintaCusto = insTinta ? (safeParseFloat(insTinta.Custo_Unitario_Atual) || 0) : 0.01;
+      return 2 * tintaCusto;
+    }
 
+    function obterCustoFulfillmentPedido(o) {
+      if (!isOrderShippedWithCost(o)) return 0;
       const insFita = stateInsumos.find(i => i.ID_Insumo.trim() === 'fita_crepe_kraft_ 48x50');
       const insAdesivo = stateInsumos.find(i => i.ID_Insumo.trim() === 'adesivo_hot_melt');
-      const insTinta = stateInsumos.find(i => i.ID_Insumo.trim() === 'tinta');
-
       const fitaCusto = insFita ? (safeParseFloat(insFita.Custo_Unitario_Atual) || 0) : 0.598;
       const adesivoCusto = insAdesivo ? (safeParseFloat(insAdesivo.Custo_Unitario_Atual) || 0) : 0.58;
-      const tintaCusto = insTinta ? (safeParseFloat(insTinta.Custo_Unitario_Atual) || 0) : 0.01;
-
-      return (0.53 * fitaCusto) + (0.5 * adesivoCusto) + (2 * tintaCusto);
+      return (0.53 * fitaCusto) + (0.5 * adesivoCusto);
     }
 
     function obterLucroLiquido(o) {
       const totalGeral = safeParseFloat(o.Total_Geral);
       const qtd = parseInt(o.Qtd_Total) || 0;
-      const custoProd = obterCustoProducaoPedido(o);
+      const custoProd = obterCustoProducaoPedido(o) + obterCustoTintaEtiquetaPedido(o);
       
       const metodo = String(o.Frete_Metodo || "").trim();
       const isLocal = metodo.toLowerCase().includes("local");
@@ -1676,13 +1681,13 @@
             <div class="cost-details-summary" style="margin-top: 12px; padding-top: 8px; border-top: 1px dashed var(--line); font-size: 12px; display: flex; flex-direction: column; gap: 4px;">
               ${parseInt(o.Qtd_Total) > 0 ? `
               <div class="price-row" style="color: var(--muted);">
-                <span>Valor unitário/caderno (${parseInt(o.Qtd_Total)} un.):</span>
+                <span>Valor por caderno:</span>
                 <span>${currency.format(getOrderUnitNetPrice(o))}</span>
               </div>
               ` : ""}
               <div class="price-row" style="color: var(--muted);">
                 <span>Custo Produção:</span>
-                <span>${currency.format(obterCustoProducaoPedido(o))}</span>
+                <span>${currency.format(obterCustoProducaoPedido(o) + obterCustoTintaEtiquetaPedido(o))}</span>
               </div>
               <div class="price-row" style="color: var(--muted);">
                 <span>Embalagem (${obterCaixaGrade(parseInt(o.Qtd_Total))}):</span>
@@ -1690,7 +1695,7 @@
               </div>
               ${obterCustoFulfillmentPedido(o) > 0 ? `
               <div class="price-row" style="color: var(--muted);">
-                <span>Lacre/Etiqueta (fita + adesivo + tinta):</span>
+                <span>Lacre (Fita + Etiqueta):</span>
                 <span>${currency.format(obterCustoFulfillmentPedido(o))}</span>
               </div>
               ` : ""}
