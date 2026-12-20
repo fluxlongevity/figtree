@@ -547,9 +547,18 @@
 
     <!-- TAB 2: FICHA TÉCNICA -->
     <main id="tabFicha" class="tab-content">
-      <div class="kpi-production-cost">
-        <span class="label">Custo Unitário de Produção por Caderno</span>
-        <span class="value" id="kpiCustoProducao">R$ 0,00</span>
+      <div class="kpi-production-cost" style="flex-wrap: wrap; gap: 16px;">
+        <div>
+          <span class="label" style="display: block;">Custo Unitário de Produção por Caderno</span>
+          <span class="value" id="kpiCustoProducao">R$ 0,00</span>
+        </div>
+        <div class="form-group" style="min-width: 260px; margin: 0;">
+          <label for="fichaProdutoSelect">Modelo / Material da Capa</label>
+          <select id="fichaProdutoSelect" onchange="renderFichaTable()">
+            <option value="caderno_14x9">Caderno 14×9 — Capa Kraft 240g (A4)</option>
+            <option value="caderno_14x9_offset">Caderno 14×9 — Capa Offset Chambril 240g (A5)</option>
+          </select>
+        </div>
       </div>
 
       <div class="layout-grid">
@@ -865,19 +874,26 @@
       });
     }
 
+    function getSelectedFichaProduto() {
+      const sel = document.getElementById("fichaProdutoSelect");
+      return sel ? sel.value : "caderno_14x9";
+    }
+
     function renderFichaTable() {
       const tbody = document.getElementById("fichaTableBody");
       tbody.innerHTML = "";
+      const prodId = getSelectedFichaProduto();
+      const fichaFiltrada = stateFicha.filter(item => String(item.ID_Produto || "caderno_14x9").trim() === prodId);
 
-      if (stateFicha.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: var(--muted); padding: 20px;">Ficha técnica vazia.</td></tr>`;
+      if (fichaFiltrada.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: var(--muted); padding: 20px;">Ficha técnica vazia para este material.</td></tr>`;
         document.getElementById("kpiCustoProducao").textContent = "R$ 0,00";
         return;
       }
 
       let custoTotalProducao = 0;
 
-      stateFicha.forEach(item => {
+      fichaFiltrada.forEach(item => {
         const insumoObj = stateInsumos.find(i => i.ID_Insumo === item.ID_Insumo);
         const insumoNome = insumoObj ? insumoObj.Nome : item.ID_Insumo;
         const unidade = insumoObj ? insumoObj.Unidade_Medida : "";
@@ -1029,7 +1045,7 @@
     async function handleFichaSubmit(e) {
       e.preventDefault();
       const ficha = {
-        id_produto: "caderno_14x9",
+        id_produto: getSelectedFichaProduto(),
         id_insumo: document.getElementById("fichaInsumo").value,
         quantidade_consumida: parseFloat(document.getElementById("fichaQtdConsumida").value)
       };
@@ -1123,7 +1139,7 @@
           method: "POST",
           body: JSON.stringify({
             action: "excluir_item_ficha",
-            id_produto: "caderno_14x9",
+            id_produto: getSelectedFichaProduto(),
             id_insumo: insumoId
           })
         });

@@ -2939,6 +2939,7 @@ function obterPlanilhaInsumos(ss) {
     const defaultInsumos = [
       ["papel_a4_marfim", "Papel A4 75g/m² Marfim", "Folha", 0.0864, 0],
       ["papel_kraft_240g", "Papel Kraft 240g/m²", "Folha", 1.00, 0],
+      ["papel_offset_240g_a5", "Papel Offset Chambril 240g (A5 Cortado)", "Folha", 0.20, 0],
       ["grampos_26_8", "Grampos 26/8", "Unidade", 0.00316, 0],
       ["tinta", "Tinta / Impressão", "Unidade", 0.17, 0],
       ["caixa_p", "Caixa de Papelão Pardo P (Até 5 cadernos)", "Unidade", 1.618, 0],
@@ -2982,7 +2983,11 @@ function obterPlanilhaFichaTecnica(ss) {
       ["caderno_14x9", "papel_a4_marfim", 7.5],
       ["caderno_14x9", "papel_kraft_240g", 0.5],
       ["caderno_14x9", "grampos_26_8", 2.0],
-      ["caderno_14x9", "tinta", 1.0]
+      ["caderno_14x9", "tinta", 1.0],
+      ["caderno_14x9_offset", "papel_a4_marfim", 7.5],
+      ["caderno_14x9_offset", "papel_offset_240g_a5", 1.0],
+      ["caderno_14x9_offset", "grampos_26_8", 2.0],
+      ["caderno_14x9_offset", "tinta", 1.0]
     ];
     defaultFicha.forEach(row => sheet.appendRow(row));
   }
@@ -4041,39 +4046,10 @@ function criarAbasFinanceiroEFichaTecnica() {
     ss = SpreadsheetApp.openById(spreadsheetId);
   }
 
-  // --- 1. CONFIGURAÇÃO DA ABA FICHA TÉCNICA ---
-  let sheetFT = ss.getSheetByName("Ficha_Tecnica");
-  if (!sheetFT) {
-    sheetFT = ss.insertSheet("Ficha_Tecnica");
-  }
-  
-  // Cabeçalhos para a Ficha Técnica
-  const headersFT = [
-    "ID do Produto", "Item / Insumo", "Qtd Utilizada", 
-    "Preço Unitário (R$)", "Custo do Item (R$)", 
-    "Custo Total de Prod. (R$)", "% de Representação"
-  ];
-  
-  sheetFT.clear();
-  sheetFT.appendRow(headersFT);
-  
-  // Dados de Exemplo na Ficha Técnica (1 caderno com custo unitário dinâmico)
-  const dadosFT = [
-    ["A6_Refinado", "Papel de Capa", 1, "=IFERROR(VLOOKUP(B2; 'Insumos'!A:B; 2; FALSE); 0.90)", "=C2*D2", "=SUM(E$2:E$5)", "=IF(F$2>0; E2/F$2; 0)"],
-    ["A6_Refinado", "Folhas do Miolo", 40, "=IFERROR(VLOOKUP(B3; 'Insumos'!A:B; 2; FALSE); 0.02)", "=C3*D3", "", "=IF(F$2>0; E3/F$2; 0)"],
-    ["A6_Refinado", "Linha de Costura", 1, "=IFERROR(VLOOKUP(B4; 'Insumos'!A:B; 2; FALSE); 0.10)", "=C4*D4", "", "=IF(F$2>0; E4/F$2; 0)"],
-    ["A6_Refinado", "Embalagem / Tag", 1, "=IFERROR(VLOOKUP(B5; 'Insumos'!A:B; 2; FALSE); 0.20)", "=C5*D5", "", "=IF(F$2>0; E5/F$2; 0)"]
-  ];
-  
-  sheetFT.getRange(2, 1, dadosFT.length, headersFT.length).setValues(dadosFT);
-  
-  // Formata as colunas da Ficha Técnica
-  sheetFT.getRange("D2:E5").setNumberFormat("R$ #,##0.00");
-  sheetFT.getRange("F2").setNumberFormat("R$ #,##0.00");
-  sheetFT.getRange("G2:G5").setNumberFormat("0.0%");
-  
-  // Design do cabeçalho Ficha Técnica (Cor Sage do Tema)
-  sheetFT.getRange(1, 1, 1, headersFT.length).setFontWeight("bold").setBackground("#b9c5a8");
+  // --- 1. GARANTE ABAS INSUMOS E FICHA TÉCNICA NO SCHEMA OFICIAL (custos.html) ---
+  // Evita sobrescrever a ficha técnica real com dados de exemplo incompatíveis.
+  obterPlanilhaInsumos(ss);
+  obterPlanilhaFichaTecnica(ss);
 
   // --- 2. CONFIGURAÇÃO DA ABA FINANCEIRO ---
   let sheetFin = ss.getSheetByName("Financeiro");
@@ -4107,7 +4083,7 @@ function criarAbasFinanceiroEFichaTecnica() {
       `=IF(E${i}="Débito"; D${i} * 0.018; 0)`,   // Taxa Débito (1.8%)
       `=IF(A${i}>0; Pedidos!AD${i}; 0)`,        // Custo Frete (Valor_Frete_Pago na coluna AD)
       `=IF(D${i}>0; I${i}/D${i}; 0)`,           // % Frete
-      `=Pedidos!P${i} * Ficha_Tecnica!$F$2`,    // Custo Insumos (Qtd_Total coluna P * Custo Unitário fabricação em F2)
+      `=IF(A${i}>0; Pedidos!P${i} * IFERROR(SUM(ARRAYFORMULA(IF(Ficha_Tecnica!$A$2:$A$100="caderno_14x9"; Ficha_Tecnica!$C$2:$C$100 * IFERROR(VLOOKUP(Ficha_Tecnica!$B$2:$B$100; Insumos!$A:$D; 4; FALSE); 0); 0))); 0); 0)`, // Custo Insumos dinâmico (Ficha_Tecnica x Insumos)
       `=IF(D${i}>0; K${i}/D${i}; 0)`,           // % Insumos
       `=Pedidos!P${i} * 1.87`,                  // Mão de Obra (Qtd_Total * 1.87)
       `=IF(D${i}>0; M${i}/D${i}; 0)`,           // % Mão de Obra
@@ -4153,7 +4129,7 @@ function obterPlanilhaCatalogo(ss) {
   let sheet = ss.getSheetByName("Catalogo");
   if (!sheet) {
     sheet = ss.insertSheet("Catalogo");
-    const headers = ["ID", "Tipo", "Nome", "Detalhe", "Imagem_URL", "Thumb_URL", "Ordem", "Ativo"];
+    const headers = ["ID", "Tipo", "Nome", "Detalhe", "Imagem_URL", "Thumb_URL", "Ordem", "Ativo", "ID_Produto"];
     sheet.appendRow(headers);
 
     const seedRows = [];
@@ -4187,7 +4163,16 @@ function obterPlanilhaCatalogo(ss) {
     ];
     miolosSeed.forEach(r => seedRows.push(r));
 
-    sheet.getRange(2, 1, seedRows.length, headers.length).setValues(seedRows);
+    sheet.getRange(2, 1, seedRows.length, headers.length).setValues(
+      seedRows.map(r => [...r, r[1] === "capa" ? "caderno_14x9" : ""])
+    );
+  } else {
+    // Garante compatibilidade com planilhas Catalogo antigas sem a coluna ID_Produto
+    const lastCol = Math.max(sheet.getLastColumn(), 1);
+    const existingHeaders = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
+    if (existingHeaders.indexOf("ID_Produto") === -1) {
+      sheet.getRange(1, lastCol + 1).setValue("ID_Produto");
+    }
   }
   return sheet;
 }
@@ -4234,6 +4219,9 @@ function getCatalogo() {
     });
     if (!obj.ID && !obj.Nome) continue;
     obj.Ordem = Number(obj.Ordem) || i;
+    if (String(obj.Tipo || "").trim().toLowerCase() === "capa") {
+      obj.ID_Produto = String(obj.ID_Produto || "caderno_14x9").trim() || "caderno_14x9";
+    }
     items.push(obj);
   }
 
@@ -4251,7 +4239,8 @@ function getCatalogo() {
         name: String(item.Nome || ""),
         src: String(item.Imagem_URL || ""),
         thumbSrc: String(item.Thumb_URL || item.Imagem_URL || ""),
-        order: item.Ordem
+        order: item.Ordem,
+        produtoId: String(item.ID_Produto || "caderno_14x9").trim() || "caderno_14x9"
       });
     } else if (tipo === "miolo") {
       interiors.push({
@@ -4284,6 +4273,7 @@ function salvarItemCatalogo(itemData) {
   const thumbUrl = String(itemData.thumb_url || imagemUrl).trim();
   const ordem = parseInt(itemData.ordem, 10) || data.length;
   const ativo = itemData.ativo === "Não" ? "Não" : "Sim";
+  const idProduto = tipo === "capa" ? (String(itemData.id_produto || "caderno_14x9").trim() || "caderno_14x9") : "";
 
   let itemId = String(itemData.id || "").trim();
   if (!itemId) {
@@ -4300,6 +4290,7 @@ function salvarItemCatalogo(itemData) {
       case "Thumb_URL": return thumbUrl;
       case "Ordem": return ordem;
       case "Ativo": return ativo;
+      case "ID_Produto": return idProduto;
       default: return "";
     }
   });

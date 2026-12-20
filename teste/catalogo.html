@@ -410,6 +410,14 @@
             <input type="text" id="itemDetalhe" placeholder="Ex: Linhas suaves sem data." />
           </div>
 
+          <div class="form-group" id="materialCapaGroup">
+            <label for="itemProdutoId">Material da Capa (Ficha Técnica)</label>
+            <select id="itemProdutoId">
+              <option value="caderno_14x9">Papel Kraft 240g (A4)</option>
+              <option value="caderno_14x9_offset">Papel Offset Chambril 240g (A5 Cortado)</option>
+            </select>
+          </div>
+
           <div class="form-group">
             <label>Imagem 1 — Capa / Principal (Cloudinary)</label>
             <div class="upload-box">
@@ -499,6 +507,8 @@
     const itemOrdemInput = document.getElementById("itemOrdem");
     const itemNomeInput = document.getElementById("itemNome");
     const itemDetalheInput = document.getElementById("itemDetalhe");
+    const itemProdutoIdInput = document.getElementById("itemProdutoId");
+    const materialCapaGroup = document.getElementById("materialCapaGroup");
     const detalheGroup = document.getElementById("detalheGroup");
     const itemImagemUrlInput = document.getElementById("itemImagemUrl");
     const itemThumbUrlInput = document.getElementById("itemThumbUrl");
@@ -534,6 +544,7 @@
       const isMiolo = itemTipoInput.value === "miolo";
       detalheGroup.style.display = isMiolo ? "block" : "none";
       extraImagesGroup.style.display = isMiolo ? "none" : "block";
+      if (materialCapaGroup) materialCapaGroup.style.display = isMiolo ? "none" : "block";
     }
     itemTipoInput.addEventListener("change", updateDetalheVisibility);
 
@@ -732,6 +743,10 @@
         const thumbRaw = item.Thumb_URL || imgs[0] || "";
         const thumbSrc = thumbRaw.startsWith("assets/") ? `../${thumbRaw}` : thumbRaw;
         const multiBadge = imgs.length > 1 ? `<span class="badge badge-miolo">${imgs.length} fotos</span>` : "";
+        const prodId = String(item.ID_Produto || "caderno_14x9").trim();
+        const materialBadge = tipo === "capa"
+          ? `<span class="badge badge-capa">${prodId === "caderno_14x9_offset" ? "Offset A5" : "Kraft"}</span>`
+          : "";
 
         const row = document.createElement("div");
         row.className = `catalog-item${isAtivo ? "" : " is-inactive"}`;
@@ -741,6 +756,7 @@
             <div class="item-title">
               <span>${item.Nome}</span>
               <span class="badge ${tipo === "miolo" ? "badge-miolo" : "badge-capa"}">${tipo}</span>
+              ${materialBadge}
               ${multiBadge}
               <span class="badge ${isAtivo ? "badge-ativo" : "badge-pausado"}">${isAtivo ? "Ativo" : "Pausado"}</span>
             </div>
@@ -769,6 +785,7 @@
       itemOrdemInput.value = item.Ordem || 1;
       itemNomeInput.value = item.Nome || "";
       itemDetalheInput.value = item.Detalhe || "";
+      itemProdutoIdInput.value = String(item.ID_Produto || "caderno_14x9").trim() || "caderno_14x9";
       itemImagemUrlInput.value = imgs[0] || "";
       itemImagemUrl2Input.value = imgs[1] || "";
       itemImagemUrl3Input.value = imgs[2] || "";
@@ -786,6 +803,7 @@
       formTitle.textContent = "Novo Item";
       catalogForm.reset();
       itemIdInput.value = "";
+      itemProdutoIdInput.value = "caderno_14x9";
       itemOrdemInput.value = catalogItems.length + 1;
       updateDetalheVisibility();
       updatePreview("");
@@ -834,7 +852,8 @@
             imagem_url: combinedImageUrl,
             thumb_url: itemThumbUrlInput.value.trim() || url1,
             ordem: Number(itemOrdemInput.value) || 1,
-            ativo: itemAtivoInput.value
+            ativo: itemAtivoInput.value,
+            id_produto: itemTipoInput.value === "capa" ? itemProdutoIdInput.value : ""
           }
         };
         const res = await fetch(BACKEND_URL, { method: "POST", body: JSON.stringify(payload) });
