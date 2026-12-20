@@ -819,6 +819,43 @@
     let stateGrade = [];
     let stateCatalogItems = [];
     let custoProdUnitario = 0;
+    let custoProdPorProduto = {};
+
+    function obterCustoProducaoPedido(o) {
+      const qtdTotal = parseInt(o.Qtd_Total) || 0;
+      const itensStr = String(o.Itens || "").trim();
+      if (!itensStr) return qtdTotal * custoProdUnitario;
+
+      const parts = itensStr.split(/\s*(?:,|\n)\s*/).filter(Boolean);
+      let somaQtd = 0;
+      let totalCusto = 0;
+
+      for (const raw of parts) {
+        const clean = raw.replace(/^\d+\.\s*/, "").trim();
+        const m = clean.match(/^(\d+)\s*x\s*(.+?)(?:\s*-\s*miolo:.*)?$/i);
+        if (!m) continue;
+        const qty = parseInt(m[1], 10) || 0;
+        const coverName = m[2].trim().toLowerCase();
+        if (qty <= 0) continue;
+
+        const catItem = stateCatalogItems.find(
+          c => String(c.Tipo || "").trim().toLowerCase() === "capa" &&
+               String(c.Nome || "").trim().toLowerCase() === coverName
+        );
+        const prodId = (catItem && String(catItem.ID_Produto || "").trim()) || "caderno_14x9";
+        const unitCost = custoProdPorProduto[prodId] !== undefined ? custoProdPorProduto[prodId] : custoProdUnitario;
+        somaQtd += qty;
+        totalCusto += qty * unitCost;
+      }
+
+      if (somaQtd === 0) {
+        return qtdTotal * custoProdUnitario;
+      }
+      if (qtdTotal > somaQtd) {
+        totalCusto += (qtdTotal - somaQtd) * custoProdUnitario;
+      }
+      return totalCusto;
+    }
 
     const currency = new Intl.NumberFormat("pt-BR", {
       style: "currency",
@@ -903,7 +940,7 @@
     function obterLucroLiquido(o) {
       const totalGeral = safeParseFloat(o.Total_Geral);
       const qtd = parseInt(o.Qtd_Total) || 0;
-      const custoProd = qtd * custoProdUnitario;
+      const custoProd = obterCustoProducaoPedido(o);
       
       const metodo = String(o.Frete_Metodo || "").trim();
       const isLocal = metodo.toLowerCase().includes("local");
@@ -1095,14 +1132,17 @@
               stateFicha = dataCustos.ficha || [];
               stateGrade = dataCustos.grade || [];
               
-              // Calcula o custo unitário de produção do caderno_14x9
-              let totalFicha = 0;
+              // Calcula o custo unitário de produção separado por ID_Produto (Kraft vs Offset A5)
+              custoProdPorProduto = {};
               stateFicha.forEach(item => {
+                const prodId = String(item.ID_Produto || "caderno_14x9").trim() || "caderno_14x9";
                 const ins = stateInsumos.find(i => i.ID_Insumo === item.ID_Insumo);
                 const cost = ins ? (safeParseFloat(ins.Custo_Unitario_Atual) || 0) : 0;
-                totalFicha += item.Quantidade_Consumida * cost;
+                custoProdPorProduto[prodId] = (custoProdPorProduto[prodId] || 0) + (safeParseFloat(item.Quantidade_Consumida) * cost);
               });
-              custoProdUnitario = totalFicha;
+              custoProdUnitario = custoProdPorProduto["caderno_14x9"] !== undefined
+                ? custoProdPorProduto["caderno_14x9"]
+                : (Object.values(custoProdPorProduto)[0] || 0);
             }
           }
 
@@ -1439,7 +1479,7 @@
             <div class="cost-details-summary" style="margin-top: 12px; padding-top: 8px; border-top: 1px dashed var(--line); font-size: 12px; display: flex; flex-direction: column; gap: 4px;">
               <div class="price-row" style="color: var(--muted);">
                 <span>Custo Produção:</span>
-                <span>${currency.format(parseInt(o.Qtd_Total) * custoProdUnitario)}</span>
+                <span>${currency.format(obterCustoProducaoPedido(o))}</span>
               </div>
               <div class="price-row" style="color: var(--muted);">
                 <span>Embalagem (${obterCaixaGrade(parseInt(o.Qtd_Total))}):</span>
