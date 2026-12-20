@@ -4763,6 +4763,48 @@ function recalcularRankingCapas() {
   }
 }
 
+/**
+ * Gatilho instalável "Ao alterar" (On change).
+ * Recalcula Ranking_Capas automaticamente quando linhas são inseridas,
+ * editadas ou excluídas manualmente na aba Votacao_Capas.
+ */
+function aoAlterarPlanilha(e) {
+  try {
+    const changeType = e && e.changeType ? String(e.changeType) : "";
+    if (changeType && ["EDIT", "INSERT_ROW", "REMOVE_ROW", "REMOVE_COLUMN", "INSERT_COLUMN"].indexOf(changeType) === -1) {
+      return;
+    }
+    const ss = (e && e.source) ? e.source : abrirSpreadsheetPrincipal_();
+    const activeSheet = ss.getActiveSheet();
+    if (!activeSheet || activeSheet.getName() !== "Votacao_Capas") {
+      return;
+    }
+    recalcularRankingCapas();
+  } catch (err) {
+    Logger.log("Erro em aoAlterarPlanilha: " + err.message);
+  }
+}
+
+/**
+ * Execute esta função UMA vez no editor do Google Apps Script
+ * para ativar o acionador automático "Ao alterar" (On change) do Ranking_Capas.
+ */
+function instalarGatilhoRankingCapas() {
+  const ss = abrirSpreadsheetPrincipal_();
+  const triggers = ScriptApp.getProjectTriggers();
+  const jaExiste = triggers.some(t => t.getHandlerFunction() === "aoAlterarPlanilha");
+  if (jaExiste) {
+    Logger.log("Gatilho aoAlterarPlanilha já está instalado.");
+    return { success: true, alreadyInstalled: true };
+  }
+  ScriptApp.newTrigger("aoAlterarPlanilha")
+    .forSpreadsheet(ss)
+    .onChange()
+    .create();
+  Logger.log("Gatilho aoAlterarPlanilha (On change) instalado com sucesso!");
+  return { success: true, installed: true };
+}
+
 function corrigirBrindesVotacaoCapas_(sheetVotos) {
   const lastRow = sheetVotos.getLastRow();
   if (lastRow < 2) return 0;
