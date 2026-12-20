@@ -827,6 +827,41 @@
     let custoProdUnitario = 0;
     let custoProdPorProduto = {};
 
+    function normalizarNomeCapa(nome) {
+      const s = String(nome || "").trim().toLowerCase().replace(/\s+/g, " ");
+      const mOffset = s.match(/^capa\s+(\d{1,3})$/);
+      if (mOffset) return "capa " + mOffset[1].padStart(3, "0");
+      const mKraft = s.match(/^capa\s+kraft\s+(\d{1,2})$/);
+      if (mKraft) return "capa kraft " + mKraft[1].padStart(2, "0");
+      if (s === "capa lisa") return "capa kraft lisa";
+      return s;
+    }
+
+    function findCatalogCover(coverName) {
+      const rawLower = String(coverName || "").trim().toLowerCase();
+      const norm = normalizarNomeCapa(coverName);
+      return stateCatalogItems.find(c => {
+        if (String(c.Tipo || "").trim().toLowerCase() !== "capa") return false;
+        const catName = String(c.Nome || "").trim().toLowerCase();
+        return catName === rawLower || normalizarNomeCapa(catName) === norm;
+      }) || null;
+    }
+
+    function parseOrderItems(itensStr) {
+      const parts = String(itensStr || "").split(/\s*(?:,|\n)\s*/).filter(Boolean);
+      const parsed = [];
+      for (const raw of parts) {
+        const clean = raw.replace(/^\d+\.\s*/, "").trim();
+        // Suporta tanto "4x Capa 003 (Pontilhado simples)" quanto "4x Capa 003 - miolo: Pontilhado simples"
+        const m = clean.match(/^(\d+)\s*x\s*(.+?)(?:\s*\([^)]*\)|\s*-\s*miolo:.*)?$/i);
+        if (!m) continue;
+        const qty = parseInt(m[1], 10) || 0;
+        const coverName = m[2].trim();
+        if (qty > 0 && coverName) parsed.push({ qty, coverName });
+      }
+      return parsed;
+    }
+
     function obterRoyaltiesPedido(o) {
       if (!stateAutores || stateAutores.length === 0) return { total: 0, porAutor: [] };
       const qtdTotal = parseInt(o.Qtd_Total) || 0;
@@ -842,22 +877,12 @@
       const baseLiquida = Math.min(valorProdutos, baseViaTotal);
       const precoEfetivoUnit = baseLiquida / qtdTotal;
 
-      const parts = itensStr.split(/\s*(?:,|\n)\s*/).filter(Boolean);
+      const parsedItems = parseOrderItems(itensStr);
       const mapAutor = {};
       let totalRoyalty = 0;
 
-      for (const raw of parts) {
-        const clean = raw.replace(/^\d+\.\s*/, "").trim();
-        const m = clean.match(/^(\d+)\s*x\s*(.+?)(?:\s*-\s*miolo:.*)?$/i);
-        if (!m) continue;
-        const qty = parseInt(m[1], 10) || 0;
-        const coverName = m[2].trim().toLowerCase();
-        if (qty <= 0) continue;
-
-        const catItem = stateCatalogItems.find(
-          c => String(c.Tipo || "").trim().toLowerCase() === "capa" &&
-               String(c.Nome || "").trim().toLowerCase() === coverName
-        );
+      for (const { qty, coverName } of parsedItems) {
+        const catItem = findCatalogCover(coverName);
         const autorId = catItem ? String(catItem.ID_Autor || "").trim() : "";
         if (!autorId) continue;
 
@@ -891,22 +916,12 @@
       const itensStr = String(o.Itens || "").trim();
       if (!itensStr) return qtdTotal * custoProdUnitario;
 
-      const parts = itensStr.split(/\s*(?:,|\n)\s*/).filter(Boolean);
+      const parsedItems = parseOrderItems(itensStr);
       let somaQtd = 0;
       let totalCusto = 0;
 
-      for (const raw of parts) {
-        const clean = raw.replace(/^\d+\.\s*/, "").trim();
-        const m = clean.match(/^(\d+)\s*x\s*(.+?)(?:\s*-\s*miolo:.*)?$/i);
-        if (!m) continue;
-        const qty = parseInt(m[1], 10) || 0;
-        const coverName = m[2].trim().toLowerCase();
-        if (qty <= 0) continue;
-
-        const catItem = stateCatalogItems.find(
-          c => String(c.Tipo || "").trim().toLowerCase() === "capa" &&
-               String(c.Nome || "").trim().toLowerCase() === coverName
-        );
+      for (const { qty, coverName } of parsedItems) {
+        const catItem = findCatalogCover(coverName);
         const prodId = (catItem && String(catItem.ID_Produto || "").trim()) || "caderno_14x9_kraft";
         const unitCost = custoProdPorProduto[prodId] !== undefined ? custoProdPorProduto[prodId] : custoProdUnitario;
         somaQtd += qty;
