@@ -862,73 +862,110 @@
       return parsed;
     }
 
+    function getRoyaltyInfoForCover(o, coverName, qty, precoEfetivoUnit) {
+      if (!stateAutores || stateAutores.length === 0) return null;
+      const catItem = findCatalogCover(coverName);
+      const autorId = catItem ? String(catItem.ID_Autor || "").trim() : "";
+      if (!autorId) return null;
+
+      const autorObj = stateAutores.find(a => String(a.ID_Autor || "").trim() === autorId && a.Ativo !== "Não");
+      if (!autorObj) return null;
+
+      // Respeita a data de início de vigência de royalties do autor (YYYY-MM-DD)
+      const dataInicioStr = String(autorObj.Data_Inicio || (autorId === "larissa_carvalho_larybee" ? "2026-12-14" : "")).trim().slice(0, 10);
+      if (dataInicioStr && o.Data_Pedido) {
+        let orderDateStr = "";
+        const rawDate = String(o.Data_Pedido).trim();
+        if (/^\d{4}-\d{2}-\d{2}/.test(rawDate)) {
+          const dObj = new Date(rawDate);
+          if (!isNaN(dObj.getTime())) {
+            orderDateStr = `${dObj.getFullYear()}-${String(dObj.getMonth() + 1).padStart(2, "0")}-${String(dObj.getDate()).padStart(2, "0")}`;
+          } else {
+            orderDateStr = rawDate.slice(0, 10);
+          }
+        } else if (/^\d{5}(\.\d+)?$/.test(rawDate)) {
+          const ms = Math.round((parseFloat(rawDate) - 25569) * 86400 * 1000);
+          const dObj = new Date(ms);
+          if (!isNaN(dObj.getTime())) {
+            orderDateStr = `${dObj.getUTCFullYear()}-${String(dObj.getUTCMonth() + 1).padStart(2, "0")}-${String(dObj.getUTCDate()).padStart(2, "0")}`;
+          }
+        }
+        if (orderDateStr && orderDateStr < dataInicioStr) return null;
+      }
+
+      const pct = safeParseFloat(autorObj.Percentual_Royalty) || 0;
+      if (pct <= 0) return null;
+
+      return {
+        id: autorId,
+        nome: autorObj.Nome_Autor || autorId,
+        percentual: pct,
+        valor: qty * precoEfetivoUnit * (pct / 100),
+        chavePix: autorObj.Chave_Pix || ""
+      };
+    }
+
+    function getOrderUnitNetPrice(o) {
+      const qtdTotal = parseInt(o.Qtd_Total) || 0;
+      if (qtdTotal <= 0) return 0;
+      const valorProdutos = safeParseFloat(o.Valor_Produtos) || 0;
+      const cupomDesc = safeParseFloat(o.Cupom_Desconto_Valor) || 0;
+      const valorFrete = safeParseFloat(o.Valor_Frete) || 0;
+      const totalGeral = safeParseFloat(o.Total_Geral) || 0;
+      const baseViaTotal = totalGeral > 0 ? Math.max(0, totalGeral - valorFrete) : Math.max(0, valorProdutos - cupomDesc);
+      const baseLiquida = Math.min(valorProdutos, baseViaTotal);
+      return baseLiquida / qtdTotal;
+    }
+
+    function renderOrderItemsHtml(o) {
+      const rawItems = String(o.Itens || "").split(/\s*(?:,|\n)\s*/).filter(Boolean);
+      const unitNet = getOrderUnitNetPrice(o);
+      const itemsWithInfo = rawItems.map(raw => {
+        const clean = raw.replace(/^\d+\.\s*/, "").trim();
+        const m = clean.match(/^(\d+)\s*x\s*(.+?)(?:\s*\([^)]*\)|\s*-\s*miolo:.*)?$/i);
+        const qty = m ? (parseInt(m[1], 10) || 0) : 0;
+        const coverName = m ? m[2].trim() : "";
+        const roy = (qty > 0 && coverName) ? getRoyaltyInfoForCover(o, coverName, qty, unitNet) : null;
+        return { raw: raw.trim(), roy };
+      });
+      const hasAnyRoyalty = itemsWithInfo.some(i => i.roy);
+      return itemsWithInfo.map(({ raw, roy }) => {
+        if (roy) {
+          return `• ${raw} <span style="display:inline-block; margin-left:4px; padding:1px 6px; border-radius:6px; background:#f7ebe2; color:#8a4b25; font-size:11px; font-weight:700;">${roy.nome} (${roy.percentual}%): ${currency.format(roy.valor)}</span>`;
+        }
+        return hasAnyRoyalty
+          ? `• ${raw} <span style="font-size:11px; color:var(--muted); margin-left:4px;">(Autoral)</span>`
+          : `• ${raw}`;
+      }).join("<br>");
+    }
+
     function obterRoyaltiesPedido(o) {
       if (!stateAutores || stateAutores.length === 0) return { total: 0, porAutor: [] };
       const qtdTotal = parseInt(o.Qtd_Total) || 0;
       const itensStr = String(o.Itens || "").trim();
       if (!itensStr || qtdTotal <= 0) return { total: 0, porAutor: [] };
 
-      const valorProdutos = safeParseFloat(o.Valor_Produtos) || 0;
-      const cupomDesc = safeParseFloat(o.Cupom_Desconto_Valor) || 0;
-      const valorFrete = safeParseFloat(o.Valor_Frete) || 0;
-      const totalGeral = safeParseFloat(o.Total_Geral) || 0;
-      // Base líquida proporcional: desconta kit (já embutido em Valor_Produtos) e cupom de produto (sem descontar frete)
-      const baseViaTotal = totalGeral > 0 ? Math.max(0, totalGeral - valorFrete) : Math.max(0, valorProdutos - cupomDesc);
-      const baseLiquida = Math.min(valorProdutos, baseViaTotal);
-      const precoEfetivoUnit = baseLiquida / qtdTotal;
-
+      const precoEfetivoUnit = getOrderUnitNetPrice(o);
       const parsedItems = parseOrderItems(itensStr);
       const mapAutor = {};
       let totalRoyalty = 0;
 
       for (const { qty, coverName } of parsedItems) {
-        const catItem = findCatalogCover(coverName);
-        const autorId = catItem ? String(catItem.ID_Autor || "").trim() : "";
-        if (!autorId) continue;
-
-        const autorObj = stateAutores.find(a => String(a.ID_Autor || "").trim() === autorId && a.Ativo !== "Não");
-        if (!autorObj) continue;
-
-        // Respeita a data de início de vigência de royalties do autor (YYYY-MM-DD)
-        // Pedidos anteriores à data configurada não geram royalty.
-        const dataInicioStr = String(autorObj.Data_Inicio || (autorId === "larissa_carvalho_larybee" ? "2026-12-14" : "")).trim().slice(0, 10);
-        if (dataInicioStr && o.Data_Pedido) {
-          let orderDateStr = "";
-          const rawDate = String(o.Data_Pedido).trim();
-          if (/^\d{4}-\d{2}-\d{2}/.test(rawDate)) {
-            const dObj = new Date(rawDate);
-            if (!isNaN(dObj.getTime())) {
-              orderDateStr = `${dObj.getFullYear()}-${String(dObj.getMonth() + 1).padStart(2, "0")}-${String(dObj.getDate()).padStart(2, "0")}`;
-            } else {
-              orderDateStr = rawDate.slice(0, 10);
-            }
-          } else if (/^\d{5}(\.\d+)?$/.test(rawDate)) {
-            const ms = Math.round((parseFloat(rawDate) - 25569) * 86400 * 1000);
-            const dObj = new Date(ms);
-            if (!isNaN(dObj.getTime())) {
-              orderDateStr = `${dObj.getUTCFullYear()}-${String(dObj.getUTCMonth() + 1).padStart(2, "0")}-${String(dObj.getUTCDate()).padStart(2, "0")}`;
-            }
-          }
-          if (orderDateStr && orderDateStr < dataInicioStr) continue;
-        }
-
-        const pct = safeParseFloat(autorObj.Percentual_Royalty) || 0;
-        if (pct <= 0) continue;
-
-        const val = qty * precoEfetivoUnit * (pct / 100);
-        if (!mapAutor[autorId]) {
-          mapAutor[autorId] = {
-            id: autorId,
-            nome: autorObj.Nome_Autor || autorId,
-            percentual: pct,
+        const roy = getRoyaltyInfoForCover(o, coverName, qty, precoEfetivoUnit);
+        if (!roy) continue;
+        if (!mapAutor[roy.id]) {
+          mapAutor[roy.id] = {
+            id: roy.id,
+            nome: roy.nome,
+            percentual: roy.percentual,
             qtd: 0,
             valor: 0,
-            chavePix: autorObj.Chave_Pix || ""
+            chavePix: roy.chavePix
           };
         }
-        mapAutor[autorId].qtd += qty;
-        mapAutor[autorId].valor += val;
-        totalRoyalty += val;
+        mapAutor[roy.id].qtd += qty;
+        mapAutor[roy.id].valor += roy.valor;
+        totalRoyalty += roy.valor;
       }
 
       return { total: totalRoyalty, porAutor: Object.values(mapAutor) };
@@ -1589,7 +1626,7 @@
           <div class="order-col-items">
             <span class="items-title">Itens do Pedido</span>
             <div class="item-row">
-              ${String(o.Itens).split(", ").map(item => `• ${item}`).join("<br>")}
+              ${renderOrderItemsHtml(o)}
             </div>
             ${o.Observacoes ? `<div class="order-notes"><strong>Obs:</strong> ${o.Observacoes}</div>` : ""}
             <div style="font-size: 13.5px; margin-top: 8px;">
