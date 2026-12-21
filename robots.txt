@@ -1,0 +1,12 @@
+User-agent: *
+Allow: /
+Disallow: /diagnostico.html
+Disallow: /index_v0.html
+Disallow: /index_v2.html
+Disallow: /index_v4.html
+Disallow: /index_v5.html
+Disallow: /index_v6.html
+Disallow: /code.js
+Disallow: /appsscript.json
+
+Sitemap: https://www.figtreebrasil.com.br/sitemap.xml

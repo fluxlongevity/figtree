@@ -1,0 +1,74 @@
+name: Deploy public site to GitHub Pages
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Assemble public _site directory
+        run: |
+          rm -rf _site
+          mkdir -p _site/assets/logo
+
+          # Config files required by GitHub Pages
+          cp CNAME _site/
+          cp .nojekyll _site/
+          cp robots.txt _site/
+          cp sitemap.xml _site/
+          cp favicon.ico _site/
+
+          # Public HTML pages only (excludes index_v*.html, diagnostico.html, code.js, appsscript.json, etc.)
+          cp index.html _site/
+          cp votacao-capas.html _site/
+          cp caderno-de-bolso-pautado.html _site/
+          cp caderno-de-bolso-sem-pauta.html _site/
+          cp caderno-de-bolso-pontilhado.html _site/
+          cp caderno-de-bolso-quadriculado.html _site/
+          cp o-que-e-memo-book.html _site/
+          cp envio-e-trocas.html _site/
+          cp politica-de-privacidade.html _site/
+
+          # Public assets only (keeps WebP covers/interiors/mockups, SEO stylesheet, logos and OG previews)
+          cp assets/seo.css _site/assets/
+          cp assets/*.webp _site/assets/
+          cp assets/preview-whatsapp-1200x630.jpg _site/assets/
+          cp assets/preview-votacao-1024x1024.jpg _site/assets/
+          cp -r assets/logo/* _site/assets/logo/
+
+          ls -la _site/
+          du -sh _site/
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: "_site"
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
