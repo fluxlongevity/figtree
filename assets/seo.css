@@ -336,6 +336,47 @@ main {
   background: #fff3e3;
 }
 
+.miolo-compare-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 18px;
+  margin: 18px 0 8px;
+}
+
+@media (min-width: 640px) {
+  .miolo-compare-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.miolo-figure {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+  margin: 0;
+}
+
+.miolo-figure img {
+  width: 100%;
+  height: auto;
+}
+
+.miolo-figure figcaption {
+  padding: 14px 16px;
+  font-size: 13.5px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.miolo-figure figcaption strong {
+  display: block;
+  color: var(--ink);
+  font-size: 14.5px;
+  margin-bottom: 3px;
+}
+
 .cta-box {
   background: linear-gradient(135deg, #f7d6c4 0%, #edd8cb 100%);
   border-radius: 20px;
